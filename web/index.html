@@ -3,62 +3,627 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>PlumbCheck — Test the work. Trust the agent.</title>
   <style>
-    :root{--paper:#f4f1e9;--ink:#0a0a0a;--blue:#3024ff;--pink:#ff36a4;--lime:#c8ff00;--muted:#69675f;--line:#c9c6bd;--red:#af2238;--green:#356000;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--sans:"Space Grotesk",Arial,Helvetica,sans-serif}
-    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px}button,input,select,textarea{font:inherit}button,a,input,select,summary,textarea{outline-offset:5px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--blue)}button{cursor:pointer}button:disabled{cursor:wait;opacity:.6}a{color:inherit}button,.button{border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-weight:700;padding:11px 17px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap}button:hover,.button:hover{background:#e8e4db}button.primary{background:var(--blue);color:white;box-shadow:4px 4px 0 var(--ink)}button.primary:hover{background:#251bcf}button.lime{background:var(--lime)}button.quiet{border:0;padding:8px 0;background:transparent}.mono,.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.07em}.eyebrow{text-transform:uppercase;font-weight:700}.muted{color:var(--muted)}.pink{color:var(--pink)}.skip{position:fixed;top:-100px;left:20px;z-index:10;padding:15px;background:var(--lime)}.skip:focus{top:10px}
-    header{border-bottom:3px solid var(--ink);padding:22px 4%;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-size:27px;font-weight:900;letter-spacing:-1.2px;text-decoration:none}.brand span{color:var(--pink)}.byline{font-family:var(--mono);font-size:10px;letter-spacing:.04em;margin-top:5px}.header-right{display:flex;gap:30px;align-items:center}.version{border:1px solid var(--ink);padding:6px 9px;font:11px var(--mono)}nav{display:flex;gap:25px}nav button{border:0;background:none;padding:8px 0;box-shadow:none;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.05em}nav button[aria-pressed="true"]{box-shadow:0 3px 0 var(--blue)}
-    main{max-width:1530px;margin:auto;padding:38px 4% 0}.hero{display:flex;justify-content:space-between;gap:35px;align-items:flex-end;margin-bottom:30px}.hero h1{font-family:"Archivo Black","Arial Black",Arial,sans-serif;font-size:clamp(42px,4.7vw,72px);line-height:1.02;letter-spacing:-3px;margin:12px 0 16px;font-weight:950}.hero h1 em{font-style:normal;color:var(--pink)}.hero p{max-width:550px;line-height:1.6;margin:0;color:#514f49}.hero-side{max-width:330px;flex-shrink:0;text-align:right}.sticker{background:var(--lime);border:2px solid var(--ink);padding:9px 13px;display:inline-block;transform:rotate(-4deg);box-shadow:3px 3px 0 var(--ink);font:700 11px var(--mono);letter-spacing:.04em;margin-bottom:22px}.hero-actions{display:flex;gap:12px;justify-content:flex-end}.local-note{font:11px var(--mono);margin-top:13px;color:var(--muted)}
-    .runbar{border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}.runbar strong{font-size:15px;letter-spacing:-.2px}.runbar small{display:block;font:11px var(--mono);margin-top:7px;color:#c1bfb6}.mode{font:11px var(--mono);display:flex;gap:8px;align-items:center}.dot{width:7px;height:7px;background:var(--lime);border-radius:50%;display:inline-block}.stats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);border-top:0;margin-bottom:30px}.stat{padding:20px 24px;border-right:1px solid var(--ink)}.stat:last-child{border-right:0}.stat .number{font-size:38px;font-weight:900;letter-spacing:-2px;display:block;margin-bottom:6px}.stat .number small{font-size:22px;color:var(--muted);letter-spacing:-1px}.stat .eyebrow{font-size:10px}.stat.live{background:var(--lime)}
-    .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:20px}.toolbar h2{font-size:21px;letter-spacing:-.8px;margin:0}.toolbar h2 span{font:11px var(--mono);color:var(--muted);margin-left:12px}.filters{display:flex;gap:8px}.filters input,.filters select{border:1px solid var(--ink);border-radius:0;background:transparent;padding:9px 11px;font-size:12px}.filters input{width:190px}.workspace{display:grid;grid-template-columns:310px minmax(0,1fr);border:2px solid var(--ink);min-height:430px}.case-list{border-right:2px solid var(--ink)}.case-item{border:0;border-bottom:1px solid var(--line);width:100%;display:block;padding:19px 18px;text-align:left;white-space:normal;background:transparent}.case-item:hover{background:#e8e4db}.case-item[aria-pressed="true"]{background:#e3e0ff;box-shadow:inset 5px 0 0 var(--blue)}.case-top{display:flex;gap:10px;align-items:center;margin-bottom:9px}.case-title{font-weight:700;font-size:13px}.case-meta{font:10px var(--mono);color:var(--muted);padding-left:23px}.status-icon{font-family:var(--mono);font-size:13px;font-weight:bold;color:var(--red)}.status-icon.pass{color:var(--green)}.inspector{padding:26px 28px;min-width:0}.inspector-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.inspector h3{font-size:24px;letter-spacing:-.9px;margin:0}.badge{font:700 10px var(--mono);border:1px solid currentColor;padding:5px 8px;white-space:nowrap}.badge.fail{background:#ffe1e7;color:var(--red)}.badge.pass{background:#e6f5ce;color:var(--green)}.description{color:var(--muted);line-height:1.6;font-size:13px;margin:12px 0 24px}.timeline-label{margin:24px 0 12px;display:flex;justify-content:space-between}.event{border:1px solid var(--line);margin-bottom:10px;background:#faf8f3}.event summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:13px 15px;font-size:12px}.event summary::-webkit-details-marker{display:none}.event summary .tool{font-family:var(--mono);font-weight:bold;flex:1;overflow-wrap:anywhere}.event summary .event-state{font:10px var(--mono);text-transform:uppercase;color:var(--green)}.event.failed summary .event-state,.event.blocked summary .event-state{color:var(--red)}.event summary .expand{font-size:18px}.event[open] summary .expand{transform:rotate(45deg)}.event.failed,.event.blocked{border-color:#d498a1}.event-body{border-top:1px solid var(--line);padding:15px}.event-body .error{color:var(--red);font:12px/1.6 var(--mono);margin:0 0 16px}.event-body pre{background:#eeece5;border:1px solid #d7d4cb;padding:12px;max-height:240px;overflow:auto;font:11px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.event-body .eyebrow{font-size:10px}.failures{border-left:3px solid var(--pink);padding:0 0 0 14px;margin-top:21px}.failures p{font-size:12px;line-height:1.6;margin:8px 0}.failures code{font:10px var(--mono);font-weight:bold;color:var(--red)}.empty{padding:24px;color:var(--muted);font-size:13px;line-height:1.6}.complete{border-left:3px solid var(--green);padding-left:13px;color:var(--green);font-size:12px;line-height:1.6;margin-top:22px}
-    .bottom{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:20px 0 30px;color:var(--muted);font:10px/1.6 var(--mono)}.bottom a{color:var(--ink)}footer{border-top:2px solid var(--ink);padding:20px 4%;display:flex;justify-content:space-between;font:10px var(--mono);gap:20px}.error-banner{border:2px solid var(--red);padding:16px;margin-bottom:20px;background:#ffe1e7;white-space:pre-wrap;overflow-wrap:anywhere}.panel{padding:25px 0 35px}.panel h2{font-size:32px;letter-spacing:-1px}.panel p{line-height:1.7;max-width:740px}.editor-bar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:20px 0 15px}.editor-bar select{padding:10px;border:2px solid var(--ink);background:var(--paper)}textarea{display:block;width:100%;min-height:450px;background:#18181b;color:#e6e1d7;border:2px solid var(--ink);padding:22px;font:12px/1.7 var(--mono);resize:vertical;tab-size:2}.guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.guide-card{border:2px solid var(--ink);padding:25px}.guide-card h3{font-size:21px;letter-spacing:-.6px;margin:0 0 15px}.guide-card pre{font:12px/1.7 var(--mono);background:#e7e4da;padding:15px;overflow:auto}.guide-card p{font-size:13px}.notice{border:1px solid var(--ink);padding:14px 18px;font:11px/1.7 var(--mono);background:#e7e4da;margin-top:20px}[hidden]{display:none!important}.loading::after{content:' …'}
-    @media(min-width:1450px){.workspace{grid-template-columns:360px minmax(0,1fr)}}@media(max-width:900px){.hero-side{max-width:275px}.hero-actions{flex-wrap:wrap}.workspace{grid-template-columns:260px minmax(0,1fr)}header{padding:18px 4%}.header-right{gap:15px}nav{gap:15px}.version{display:none}.inspector{padding:23px 20px}.hero h1{font-size:50px}.toolbar h2 span{display:none}}@media(max-width:680px){header{align-items:flex-start;gap:15px}.brand{font-size:23px}.byline{font-size:8px}.header-right{padding-top:5px}nav{gap:11px}nav button{font-size:9px}.hero{display:block;margin-bottom:24px}.hero h1{font-size:49px;letter-spacing:-2.5px}.hero p{font-size:14px}.hero-side{max-width:none;text-align:left;margin-top:22px}.hero-side .sticker{display:none}.hero-actions{justify-content:flex-start}.local-note{margin-top:16px}.stats{grid-template-columns:1fr 1fr}.stat{border-bottom:1px solid var(--ink);padding:15px 18px}.stat:nth-child(2){border-right:0}.stat:nth-child(n+3){border-bottom:0}.stat .number{font-size:31px}.toolbar{align-items:flex-start;flex-direction:column;gap:12px}.filters{width:100%}.filters input{flex:1;width:100px}.workspace{grid-template-columns:minmax(0,1fr)}.case-list{border-right:0;max-height:240px;overflow:auto;border-bottom:2px solid var(--ink)}.case-item{padding:13px 16px}.inspector{padding:23px 16px}.inspector h3{font-size:21px}.runbar{padding:15px}.runbar strong{font-size:13px}.mode{display:none}.bottom{align-items:flex-start;flex-direction:column;gap:8px}.guide-grid{grid-template-columns:1fr}.editor-bar{align-items:stretch;flex-direction:column}footer{font-size:9px;line-height:1.7}.inspector-heading{align-items:flex-start}.event summary{padding:12px 10px;gap:9px}.event summary .event-state{font-size:9px}}
-    .artifact-bar{display:flex;justify-content:space-between;align-items:center;gap:18px;border-top:1px solid var(--line);padding:15px 0;margin-bottom:12px}.artifact-actions,.editor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.artifact-bar button,.editor-actions button{font-size:12px;padding:9px 12px}.artifact-source{font:10px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere}.import-panel{border:2px solid var(--ink);padding:22px;margin-bottom:22px;box-shadow:5px 5px 0 var(--ink)}.import-panel h2{font-size:23px;letter-spacing:-.7px;margin:0 0 10px}.import-panel p{font-size:12px;line-height:1.7;color:var(--muted)}.import-panel textarea{min-height:150px;margin:12px 0;font-size:11px}.import-panel input[type=file]{max-width:100%;font-size:12px;margin:12px 0}.import-panel label{display:block}.draft-note{font:11px/1.7 var(--mono);margin:12px 0 16px;color:var(--muted)}.draft-note.agent{color:var(--blue);border-left:3px solid var(--blue);padding-left:12px}.import-panel .import-actions{display:flex;gap:12px}.saved-report{background:#e3e0ff;padding:8px 12px;border-left:3px solid var(--blue)}@media(max-width:680px){.artifact-bar{align-items:flex-start;flex-direction:column}.artifact-actions{width:100%}.editor-actions{gap:8px}.import-panel{padding:17px}.editor-bar .editor-actions{align-items:stretch;flex-direction:column}.import-panel .import-actions{flex-wrap:wrap}}
-    .case-list,.case-title,.case-meta,.inspector-heading h3,.runbar>div{min-width:0;overflow-wrap:anywhere}.case-meta{white-space:normal}
-    .failures{margin:20px 0 28px}.failure-detail+.failure-detail{border-top:1px solid #d7a4ad;margin-top:20px;padding-top:8px}.failure-detail>p{font-size:12px;line-height:1.7}.field-diff{color:var(--ink);margin:14px 0}.diff-scroll{overflow:auto;border:1px solid var(--ink)}.diff-table{border-collapse:collapse;width:100%;font-size:11px;table-layout:fixed;min-width:540px}.diff-table caption{text-align:left;padding:10px 12px;background:var(--ink);color:var(--paper);font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.04em}.diff-table th,.diff-table td{vertical-align:top;text-align:left;padding:11px 12px;border:1px solid var(--line);overflow-wrap:anywhere}.diff-table thead th{background:#e7e4da;font:700 10px var(--mono)}.diff-table th:first-child{width:21%}.diff-table th:nth-child(2){width:17%}.diff-table pre{margin:0;font:11px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.diff-table code{font:11px/1.65 var(--mono);color:var(--blue)}.diff-kind{font-size:10px;font-weight:700}.diff-expected{background:#e6f5ce}.diff-actual{background:#ffe1e7}.diff-missing{font:italic 11px var(--mono);color:var(--muted)}.diff-note{font:11px/1.7 var(--mono);color:var(--muted)}.raw-evidence{margin:14px 0 4px;color:var(--ink);font-size:11px}.raw-evidence>summary{cursor:pointer;font-weight:700;padding:5px 0}
-    .mcp-connect{border:2px solid var(--ink);margin-top:30px;padding:24px;box-shadow:5px 5px 0 var(--ink)}.mcp-connect h3{font-size:24px;letter-spacing:-.7px;margin:12px 0}.mcp-connect p{font-size:13px}.mcp-connect select{max-width:100%;padding:10px;background:var(--paper);border:1px solid var(--ink)}.mcp-connect textarea{min-height:220px;margin-top:12px}.mcp-connect .notice{white-space:pre-wrap;overflow-wrap:anywhere}.connection-guide{margin:28px 0;border:2px solid var(--ink);padding:24px}.connection-guide h3{font-size:23px;letter-spacing:-.7px;margin:0 0 14px}.connection-guide p{font-size:13px}
-    .workspace-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:24px}.workspace-card{border:2px solid var(--ink);padding:24px;background:#faf8f3;margin-bottom:24px}.workspace-card h3{font-size:23px;letter-spacing:-.8px;margin:0 0 16px}.workspace-card label{display:block;font:700 11px var(--mono);margin:18px 0 8px}.workspace-card input:not([type=checkbox]),.workspace-card select{width:100%;border:1px solid var(--ink);padding:12px;background:var(--paper);border-radius:0;min-width:0}.workspace-card textarea{min-height:110px;font:13px/1.6 var(--sans);background:var(--paper);color:var(--ink);padding:12px}.workspace-card p,.workspace-card small{font-size:12px;line-height:1.7}.workspace-card small{display:block;color:var(--muted)}.workspace-card button{font-size:12px}.workspace-card .editor-actions{margin-top:18px}.project-card{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;white-space:normal;margin-bottom:12px;padding:18px;gap:12px}.project-card strong{font-size:21px}.project-card.selected{border-color:var(--blue);box-shadow:4px 4px 0 var(--blue)}.project-card>span:last-child{font-size:11px;color:var(--muted)}.workspace-intro{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:24px}.workspace-intro h2{margin:0;font-size:39px}.workspace-intro p{font-size:14px}.workspace-message{white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid var(--blue);background:#e3e0ff;padding:16px;font:12px/1.7 var(--mono);margin:0 0 24px;max-height:260px;overflow:auto}.update-banner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-left:4px solid var(--lime);background:var(--ink);color:var(--paper);padding:12px 16px;margin:0 0 24px;font:12px/1.6 var(--mono)}.update-banner[hidden]{display:none}.update-banner a{color:var(--lime);font-weight:700}.update-banner button{margin-left:auto}.update-toggle{display:flex;gap:8px;align-items:center;margin-top:12px}.bad{color:var(--red)!important}.connection-row,.history-row{display:flex;gap:15px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:18px 0}.connection-row>div,.history-row>div{min-width:0;overflow-wrap:anywhere;flex:1}.history-row .badge{display:table;margin-bottom:8px}.history-row strong{display:block;margin:0 0 8px}.history-row small{margin-top:6px}.run-limits{display:grid;grid-template-columns:1fr 1fr;gap:12px}.check-label{display:flex!important;gap:10px;align-items:flex-start;font:12px/1.7 var(--sans)!important}.workspace-card details>summary{cursor:pointer;font-weight:700;font-size:14px}.workspace-card details[open]>summary{margin-bottom:20px}.history-compare{display:flex;gap:12px;flex-wrap:wrap}.history-compare select{flex:1;min-width:160px}.workspace-card pre{white-space:pre-wrap;font:12px/1.7 var(--mono)}@media(max-width:850px){.workspace-grid{grid-template-columns:1fr}.workspace-intro{align-items:flex-start;flex-direction:column}.connection-row,.history-row{align-items:flex-start;flex-wrap:wrap}.workspace-card{padding:18px}.run-limits{grid-template-columns:1fr}nav{flex-wrap:wrap;gap:10px}.hero{margin-top:10px}}
-    #evidence-heading:focus-visible{outline:3px solid var(--blue);outline-offset:5px}
+    /* ---------- Design tokens ---------- */
+    :root{
+      --bg:#f6f7f9;--surface:#ffffff;--surface-2:#f1f3f6;--surface-3:#e9ecf1;--border:#e1e5eb;--border-strong:#c5ccd6;
+      --text:#0f172a;--text-2:#334155;--muted:#64748b;
+      --accent:#4f46e5;--accent-hover:#4338ca;--accent-soft:#eef2ff;--accent-text:#3730a3;--accent-2:#ec4899;
+      --ok:#047857;--ok-soft:#ecfdf5;--ok-line:#a7f3d0;--bad:#b91c1c;--bad-soft:#fef2f2;--bad-line:#fecaca;--warn:#b45309;--warn-soft:#fffbeb;
+      --code-bg:#0f172a;--code-text:#e2e8f0;--pre-bg:#f8fafc;
+      --shadow-sm:0 1px 2px rgba(15,23,42,.06);--shadow:0 1px 3px rgba(15,23,42,.08),0 4px 16px rgba(15,23,42,.06);--shadow-lg:0 12px 40px rgba(15,23,42,.18);
+      --radius:12px;--radius-sm:8px;
+      --mono:ui-monospace,"SFMono-Regular","Cascadia Code",Consolas,"Liberation Mono",monospace;
+      --sans:"Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+      /* Aliases kept for scripts that set inline colours. */
+      --ink:var(--text);--red:var(--bad);--green:var(--ok);--blue:var(--accent);--line:var(--border);--paper:var(--bg);--pink:var(--accent-2);--lime:var(--accent);
+      color-scheme:light;
+    }
+    :root[data-theme="dark"]{
+      --bg:#0b1020;--surface:#121829;--surface-2:#182036;--surface-3:#1f2943;--border:#263150;--border-strong:#34416a;
+      --text:#e7ecf5;--text-2:#c3cbdb;--muted:#8d98b3;
+      --accent:#818cf8;--accent-hover:#a5b4fc;--accent-soft:#1e2350;--accent-text:#c7d2fe;--accent-2:#f472b6;
+      --ok:#34d399;--ok-soft:#0c2a22;--ok-line:#135c46;--bad:#f87171;--bad-soft:#2d1316;--bad-line:#6b2026;--warn:#fbbf24;--warn-soft:#2b2210;
+      --code-bg:#070b16;--code-text:#d6deeb;--pre-bg:#0e1424;
+      --shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow:0 1px 3px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);--shadow-lg:0 12px 40px rgba(0,0,0,.55);
+      color-scheme:dark;
+    }
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+      --bg:#0b1020;--surface:#121829;--surface-2:#182036;--surface-3:#1f2943;--border:#263150;--border-strong:#34416a;
+      --text:#e7ecf5;--text-2:#c3cbdb;--muted:#8d98b3;
+      --accent:#818cf8;--accent-hover:#a5b4fc;--accent-soft:#1e2350;--accent-text:#c7d2fe;--accent-2:#f472b6;
+      --ok:#34d399;--ok-soft:#0c2a22;--ok-line:#135c46;--bad:#f87171;--bad-soft:#2d1316;--bad-line:#6b2026;--warn:#fbbf24;--warn-soft:#2b2210;
+      --code-bg:#070b16;--code-text:#d6deeb;--pre-bg:#0e1424;
+      --shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow:0 1px 3px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);--shadow-lg:0 12px 40px rgba(0,0,0,.55);
+      color-scheme:dark;
+    }}
+
+    /* ---------- Base ---------- */
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font:inherit;color:inherit}
+    a{color:var(--accent)}
+    code,kbd{font-family:var(--mono);font-size:.88em}
+    code{background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px}
+    kbd{background:var(--surface);border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+    [hidden]{display:none!important}
+    :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+    .skip{position:fixed;top:-100px;left:20px;z-index:100;padding:12px 16px;background:var(--accent);color:#fff;border-radius:var(--radius-sm)}.skip:focus{top:10px}
+    .mono{font-family:var(--mono);font-size:12px}
+    .eyebrow{font-size:11.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .muted{color:var(--muted)}.pink{color:var(--accent-2)}.bad{color:var(--bad)!important}
+    .loading::after{content:' …'}
+
+    /* ---------- Buttons ---------- */
+    button,.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;cursor:pointer;text-decoration:none;
+      border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);transition:background .12s,border-color .12s,box-shadow .12s,transform .05s}
+    button:hover,.button:hover{background:var(--surface-2);border-color:var(--muted)}
+    button:active{transform:translateY(1px)}
+    button:disabled{cursor:not-allowed;opacity:.55}
+    button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    :root[data-theme="dark"] button.primary{color:#0b1020}
+    button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+    button.lime{background:var(--accent-soft);border-color:transparent;color:var(--accent-text)}
+    button.lime:hover{background:var(--surface-3)}
+    button.quiet{border:0;background:transparent;box-shadow:none;padding:6px 4px;color:var(--accent)}
+    button.quiet:hover{background:transparent;text-decoration:underline}
+    button.ghost{background:transparent;box-shadow:none;border-color:transparent}
+    button.ghost:hover{background:var(--surface-2)}
     #run-project[aria-disabled="true"]{cursor:wait;opacity:.6}
+
+    /* ---------- App shell ---------- */
+    .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
+    .sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 14px;gap:18px}
+    .brand-block{padding:2px 10px 6px}
+    .brand{font-size:23px;font-weight:800;letter-spacing:-.6px;text-decoration:none;color:var(--text)}
+    .brand span{color:var(--accent)}
+    .byline{font-size:11px;color:var(--muted);margin-top:2px}
+    nav[aria-label="Workspace"]{display:flex;flex-direction:column;gap:4px}
+    nav[aria-label="Workspace"] button{justify-content:flex-start;gap:12px;width:100%;text-align:left;border:0;box-shadow:none;background:transparent;padding:10px 12px;border-radius:var(--radius-sm);white-space:normal}
+    nav[aria-label="Workspace"] button:hover{background:var(--surface-2)}
+    nav[aria-label="Workspace"] button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
+    .nav-icon{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--muted)}
+    nav button[aria-pressed="true"] .nav-icon{background:var(--accent);color:#fff}
+    .nav-icon svg{width:17px;height:17px}
+    .nav-text{display:flex;flex-direction:column;line-height:1.25}
+    .nav-text b{font-size:14px;font-weight:650}
+    .nav-text small{font-size:12px;font-weight:450;color:var(--muted)}
+    .sidebar-help{border:1px solid var(--border);background:linear-gradient(160deg,var(--accent-soft),var(--surface));border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:8px}
+    .sidebar-help strong{font-size:13.5px}
+    .sidebar-help p{margin:0 0 4px;font-size:12.5px;color:var(--text-2)}
+    .sidebar-help button{width:100%;justify-content:flex-start}
+    .sidebar-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px;font-size:12px;color:var(--muted)}
+    .version{font-family:var(--mono);font-size:11.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
+    .trust{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px}
+    .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+    .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+    .content{min-width:0;display:flex;flex-direction:column}
+    .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(16px,3vw,36px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+    .topbar h1{font-size:19px;margin:0;letter-spacing:-.3px}
+    .topbar p{margin:1px 0 0;font-size:13px;color:var(--muted)}
+    .topbar-actions{display:flex;gap:8px;align-items:center}
+    .icon-btn{width:36px;height:36px;padding:0}
+    .icon-btn svg{width:18px;height:18px}
+    main{width:100%;max-width:1400px;margin:0 auto;padding:24px clamp(16px,3vw,36px) 40px;flex:1}
+    footer{border-top:1px solid var(--border);padding:16px clamp(16px,3vw,36px);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+
+    /* ---------- Cards and generic panels ---------- */
+    .card,.workspace-card,.guide-card,.connection-guide,.import-panel,.mcp-connect{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+    .panel h2{font-size:26px;letter-spacing:-.5px;margin:6px 0 8px}
+    .panel>p{color:var(--text-2);max-width:760px}
+    .notice{border:1px solid var(--border);background:var(--surface-2);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:var(--text-2);margin-top:16px}
+    .error-banner{border:1px solid var(--bad-line);background:var(--bad-soft);color:var(--bad);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500}
+    #announcement{min-height:0;margin-bottom:10px;color:var(--accent-text);text-transform:none;letter-spacing:0;font-size:13px}
+    #announcement:empty{display:none}
+
+    /* ---------- Welcome card ---------- */
+    .welcome{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;padding:20px 22px;margin-bottom:20px;border-radius:var(--radius);border:1px solid var(--border);background:radial-gradient(120% 140% at 0% 0%,var(--accent-soft),var(--surface) 60%);box-shadow:var(--shadow)}
+    .welcome h2{margin:2px 0 4px;font-size:20px;letter-spacing:-.3px}
+    .welcome p{margin:0;color:var(--text-2);max-width:640px}
+    .welcome-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+    /* ---------- Results view ---------- */
+    .hero{display:flex;justify-content:space-between;gap:24px;align-items:center;padding:22px 24px;margin-bottom:16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+    .hero h2{font-size:clamp(22px,2.4vw,30px);line-height:1.15;letter-spacing:-.8px;margin:4px 0 6px}
+    .hero h2 em{font-style:normal;color:var(--accent)}
+    .hero p{margin:0;color:var(--text-2);max-width:560px}
+    .hero-side{flex-shrink:0;text-align:right}
+    .hero-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+    .local-note{font-size:12px;margin-top:8px;color:var(--muted)}
+    .artifact-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
+    .artifact-actions,.editor-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .artifact-source{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+    .saved-report{background:var(--accent-soft);color:var(--accent-text);padding:6px 10px;border-radius:6px}
+    .import-panel{padding:20px;margin-bottom:16px}
+    .import-panel h2{font-size:18px;margin:0 0 4px}
+    .import-panel p{font-size:13px;color:var(--muted);margin:0 0 12px}
+    .import-panel label{display:block;margin-top:10px}
+    .import-panel textarea{min-height:140px;margin:8px 0 12px}
+    .import-panel .import-actions{display:flex;gap:8px}
+    .runbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0}
+    .runbar strong{font-size:16px;letter-spacing:-.2px}
+    .runbar small{display:block;font-size:12px;margin-top:2px;color:var(--muted)}
+    .runbar>div{min-width:0;overflow-wrap:anywhere}
+    .mode{display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:600;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:4px 12px;white-space:nowrap}
+    .dot{width:8px;height:8px;background:var(--ok);border-radius:50%;display:inline-block;box-shadow:0 0 0 3px var(--ok-soft)}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius) var(--radius);margin-bottom:22px}
+    .stat{padding:16px 20px;border-right:1px solid var(--border)}
+    .stat:last-child{border-right:0}
+    .stat .number{font-size:30px;font-weight:750;letter-spacing:-1px;display:block;line-height:1.1;margin-bottom:2px;font-variant-numeric:tabular-nums}
+    .stat .number small{font-size:17px;color:var(--muted);font-weight:600}
+    .stat .eyebrow{font-size:11px}
+    .stat.live .number{color:var(--ok)}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:16px}
+    .toolbar h2{font-size:17px;letter-spacing:-.2px;margin:0}
+    .toolbar h2 span{font-size:12px;font-weight:500;color:var(--muted);margin-left:10px}
+    #evidence-heading:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+    .filters{display:flex;gap:8px}
+    input,select,textarea{border:1px solid var(--border-strong);background:var(--surface);border-radius:var(--radius-sm);padding:8px 11px;min-width:0}
+    input:hover,select:hover,textarea:hover{border-color:var(--muted)}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent);outline:none}
+    input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);padding:0}
+    .filters input{width:220px}
+    .workspace{display:grid;grid-template-columns:320px minmax(0,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);min-height:440px;overflow:hidden;box-shadow:var(--shadow-sm)}
+    .case-list{border-right:1px solid var(--border);background:var(--surface-2);min-width:0;overflow-wrap:anywhere}
+    .case-item{border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;width:100%;display:block;padding:14px 16px;text-align:left;white-space:normal;background:transparent;font-weight:500}
+    .case-item:hover{background:var(--surface-3)}
+    .case-item[aria-pressed="true"]{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent)}
+    .case-top{display:flex;gap:10px;align-items:flex-start;margin-bottom:4px}
+    .case-title{font-weight:600;font-size:13.5px;min-width:0;overflow-wrap:anywhere}
+    .case-meta{font-family:var(--mono);font-size:11px;color:var(--muted);padding-left:30px;white-space:normal;min-width:0;overflow-wrap:anywhere}
+    .status-icon{flex:none;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:800;background:var(--bad-soft);color:var(--bad)}
+    .status-icon.pass{background:var(--ok-soft);color:var(--ok)}
+    .inspector{padding:22px 26px;min-width:0}
+    .inspector-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+    .inspector-heading h3{font-size:20px;letter-spacing:-.4px;margin:0;min-width:0;overflow-wrap:anywhere}
+    .badge{font-size:11.5px;font-weight:700;letter-spacing:.03em;border-radius:999px;padding:3px 10px;white-space:nowrap;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+    .badge.fail{background:var(--bad-soft);color:var(--bad);border-color:var(--bad-line)}
+    .badge.pass{background:var(--ok-soft);color:var(--ok);border-color:var(--ok-line)}
+    .description{color:var(--text-2);font-size:13.5px;margin:8px 0 18px}
+    .failures{border:1px solid var(--bad-line);background:var(--bad-soft);border-radius:var(--radius-sm);padding:4px 16px 14px;margin:16px 0 22px}
+    .failure-detail+.failure-detail{border-top:1px solid var(--bad-line);margin-top:14px;padding-top:4px}
+    .failure-detail>p{font-size:13.5px;margin:12px 0 8px;color:var(--text)}
+    .failures code{background:var(--surface);border-color:var(--bad-line);color:var(--bad);font-weight:700}
+    .code-explain{display:flex;gap:10px;align-items:flex-start;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin:8px 0 10px;color:var(--text-2)}
+    .code-explain b{color:var(--text)}
+    .code-explain .hint-icon{flex:none;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;font-size:12px}
+    .timeline-label{margin:20px 0 10px;display:flex;justify-content:space-between}
+    .event{border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;background:var(--surface);overflow:hidden}
+    .event summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:13px}
+    .event summary::-webkit-details-marker{display:none}
+    .event summary:hover{background:var(--surface-2)}
+    .event summary .tool{font-family:var(--mono);font-weight:600;flex:1;overflow-wrap:anywhere}
+    .event summary .event-state{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ok)}
+    .event.failed,.event.blocked{border-color:var(--bad-line)}
+    .event.failed summary .event-state,.event.blocked summary .event-state{color:var(--bad)}
+    .event summary .expand{font-size:18px;color:var(--muted);transition:transform .15s}
+    .event[open] summary .expand{transform:rotate(45deg)}
+    .event-body{border-top:1px solid var(--border);padding:12px 14px}
+    .event-body .error{color:var(--bad);font:12.5px/1.6 var(--mono);margin:0 0 12px}
+    pre{background:var(--pre-bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;max-height:260px;overflow:auto;font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+    .empty{padding:22px;color:var(--muted);font-size:13.5px}
+    .complete{border:1px solid var(--ok-line);background:var(--ok-soft);border-radius:var(--radius-sm);padding:12px 14px;color:var(--ok);font-size:13px;margin-top:18px;font-weight:500}
+    .field-diff{margin:10px 0}
+    .diff-scroll{overflow:auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+    .diff-table{border-collapse:collapse;width:100%;font-size:12px;table-layout:fixed;min-width:540px}
+    .diff-table caption{text-align:left;padding:9px 12px;background:var(--surface-2);color:var(--text);font-weight:700;font-size:12px;border-bottom:1px solid var(--border)}
+    .diff-table th,.diff-table td{vertical-align:top;text-align:left;padding:9px 12px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+    .diff-table thead th{background:var(--surface-2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+    .diff-table th:first-child{width:21%}.diff-table th:nth-child(2){width:17%}
+    .diff-table pre{margin:0;padding:0;border:0;background:transparent;font:11.5px/1.6 var(--mono)}
+    .diff-table code{background:transparent;border:0;padding:0;color:var(--accent-text)}
+    .diff-kind{font-size:11px;font-weight:700}
+    .diff-expected{background:var(--ok-soft)}.diff-actual{background:var(--bad-soft)}
+    .diff-missing{font:italic 11.5px var(--mono);color:var(--muted)}
+    .diff-note{font-size:12.5px;color:var(--muted)}
+    .raw-evidence{margin:10px 0 4px;font-size:12.5px}
+    .raw-evidence>summary{cursor:pointer;font-weight:600;padding:4px 0;color:var(--accent)}
+    .bottom{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 2px 6px;color:var(--muted);font-size:12.5px}
+
+    /* ---------- Contract view ---------- */
+    .editor-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px;flex-wrap:wrap}
+    .editor-bar label{display:flex;align-items:center;gap:10px;font-weight:600;font-size:13px}
+    .contract-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+    textarea{display:block;width:100%;resize:vertical;tab-size:2}
+    #editor{min-height:520px;background:var(--code-bg);color:var(--code-text);border-color:var(--code-bg);padding:18px;font:12.5px/1.7 var(--mono);border-radius:var(--radius)}
+    .draft-note{font-size:12.5px;margin:6px 0 10px;color:var(--muted)}
+    .draft-note.agent{color:var(--accent-text);background:var(--accent-soft);border-radius:var(--radius-sm);padding:8px 12px}
+    .cheatsheet{position:sticky;top:84px;padding:18px;font-size:13px}
+    .cheatsheet h3{font-size:15px;margin:0 0 10px}
+    .cheatsheet dl{margin:0}
+    .cheatsheet dt{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-text);margin-top:10px}
+    .cheatsheet dd{margin:2px 0 0;color:var(--text-2);font-size:12.5px}
+    .mcp-connect{margin-top:24px;padding:22px}
+    .mcp-connect h3{font-size:19px;margin:6px 0 8px}
+    .mcp-connect p{font-size:13.5px;color:var(--text-2)}
+    .mcp-connect textarea{min-height:200px;margin-top:10px;font:12px/1.6 var(--mono)}
+    .mcp-connect .notice{white-space:pre-wrap;overflow-wrap:anywhere}
+
+    /* ---------- Workspace view ---------- */
+    .workspace-intro{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:16px}
+    .workspace-intro h2{margin:2px 0 2px;font-size:24px;letter-spacing:-.5px}
+    .workspace-intro p{margin:0;color:var(--text-2)}
+    .stepper{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:step}
+    .stepper button{width:100%;height:100%;display:flex;align-items:flex-start;justify-content:flex-start;gap:12px;text-align:left;white-space:normal;padding:14px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);font-weight:500}
+    .stepper button:hover{border-color:var(--accent)}
+    .step-num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:750;font-size:13px;background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+    .step-text{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+    .step-text b{font-size:13.5px}
+    .step-text small{font-size:12px;color:var(--muted)}
+    .stepper li.current button{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+    .stepper li.current .step-num{background:var(--accent);border-color:var(--accent);color:#fff}
+    .stepper li.done .step-num{background:var(--ok);border-color:var(--ok);color:#fff}
+    .stepper li.done .step-num::before{content:'✓'}
+    .stepper li.done .step-num span{display:none}
+    .workspace-message{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));background:var(--accent-soft);color:var(--accent-text);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;margin:0 0 16px;max-height:260px;overflow:auto}
+    .workspace-message:empty{display:none}
+    .workspace-message.bad{border-color:var(--bad-line);background:var(--bad-soft)}
+    .update-banner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:1px solid var(--border);background:var(--surface);border-left:4px solid var(--accent);border-radius:var(--radius-sm);padding:10px 14px;margin:0 0 16px;font-size:13px}
+    .update-banner a{font-weight:700}
+    .update-banner button{margin-left:auto}
+    .update-toggle{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px}
+    .workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+    .workspace-card{padding:20px 22px;margin-bottom:18px}
+    .workspace-card h3{font-size:16.5px;letter-spacing:-.2px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+    .card-num{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:750;background:var(--accent-soft);color:var(--accent-text)}
+    .workspace-card label,#scenario-builder label{display:block;font-size:12.5px;font-weight:650;color:var(--text-2);margin:14px 0 6px;letter-spacing:.01em}
+    .workspace-card input:not([type=checkbox]),.workspace-card select{width:100%}
+    .workspace-card textarea{min-height:100px;font:13.5px/1.55 var(--sans)}
+    .workspace-card p,.workspace-card small{font-size:13px;color:var(--text-2)}
+    .workspace-card small{display:block;color:var(--muted);margin-top:6px}
+    .workspace-card .editor-actions{margin-top:14px}
+    .workspace-card details>summary{cursor:pointer;font-weight:650;font-size:15px;list-style:none;display:flex;align-items:center;gap:10px}
+    .workspace-card details>summary::-webkit-details-marker{display:none}
+    .workspace-card details>summary::after,details.workspace-card>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+    .workspace-card details[open]>summary::after,details.workspace-card[open]>summary::after{transform:rotate(-135deg)}
+    .workspace-card details[open]>summary{margin-bottom:12px}
+    details.workspace-card>summary{cursor:pointer;font-weight:700;font-size:16.5px;list-style:none;display:flex;align-items:center;gap:10px}
+    details.workspace-card>summary::-webkit-details-marker{display:none}
+    details.workspace-card[open]>summary{margin-bottom:8px}
+    details.builder-card{border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+    .summary-sub{font-weight:500;font-size:13px;color:var(--muted)}
+    .project-card{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;white-space:normal;margin-bottom:10px;padding:14px 16px;gap:6px;border-radius:var(--radius-sm);font-weight:500}
+    .project-card strong{font-size:15.5px}
+    .project-card.selected{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);background:var(--accent-soft)}
+    .project-card>span:last-child{font-size:12px;color:var(--muted)}
+    .connection-row,.history-row{display:flex;gap:14px;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding:14px 0}
+    .connection-row>div,.history-row>div{min-width:0;overflow-wrap:anywhere;flex:1}
+    .history-row .badge{display:inline-block;margin-bottom:6px}
+    .history-row strong{display:block;margin:0 0 4px}
+    .run-limits{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+    .check-label{display:flex!important;gap:10px;align-items:flex-start;font-weight:500!important;font-size:13px!important}
+    .check-label input{margin-top:3px;flex:none}
+    .history-compare{display:flex;gap:8px;flex-wrap:wrap}
+    .history-compare select{flex:1;min-width:150px}
+    .workspace-card pre{white-space:pre-wrap}
+    .run-mode-help{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .run-mode-help div{border:1px solid var(--border);background:var(--surface-2);border-radius:var(--radius-sm);padding:10px 12px;font-size:12.5px;color:var(--text-2)}
+    .run-mode-help b{display:block;color:var(--text);font-size:13px}
+    /* Scenario builder (markup is shared with Android, so style by element) */
+    #scenario-builder h3{font-size:17px;margin:6px 0 4px}
+    #scenario-builder h4{font-size:14px;margin:20px 0 2px}
+    #scenario-builder>p,#scenario-builder form>p{font-size:13px;color:var(--text-2)}
+    #scenario-builder input:not([type=checkbox]),#scenario-builder select,#scenario-builder textarea{width:100%}
+    #scenario-builder select[data-template-kind]{width:auto;min-width:280px;margin-right:8px}
+    #scenario-builder fieldset{border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 14px 14px;background:var(--surface-2)}
+    #scenario-builder fieldset[data-field]{align-items:end}
+    #scenario-builder fieldset[data-field] label{margin-top:8px}
+    #scenario-builder legend{font-size:12.5px;font-weight:700;padding:0 6px;color:var(--text-2)}
+    #scenario-builder [data-remove]{align-self:end}
+    #scenario-builder [data-message]:not(:empty){border:1px solid var(--border);background:var(--accent-soft);color:var(--accent-text);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px}
+    #scenario-builder label:has(>[data-approval]){display:flex;gap:10px;align-items:center;font-weight:500}
+    .field-hint{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+    .field-hint b{color:var(--text-2)}
+    .builder-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+
+    /* ---------- Guide view ---------- */
+    .guide-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;align-items:start}
+    .guide-toc{position:sticky;top:84px;display:flex;flex-direction:column;gap:2px}
+    .guide-toc input{width:100%;margin-bottom:10px}
+    .guide-toc a{color:var(--text-2);text-decoration:none;font-size:13.5px;padding:6px 10px;border-radius:6px;border-left:2px solid transparent}
+    .guide-toc a:hover{background:var(--surface-2);color:var(--text)}
+    .guide-toc a.active{color:var(--accent-text);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+    .guide-body{min-width:0;max-width:900px}
+    .guide-section{scroll-margin-top:84px;padding-bottom:30px;margin-bottom:30px;border-bottom:1px solid var(--border)}
+    .guide-section:last-child{border-bottom:0}
+    .guide-section h2{font-size:22px;letter-spacing:-.4px;margin:4px 0 8px}
+    .guide-section h3{font-size:16px;margin:20px 0 6px}
+    .guide-section p,.guide-section li{color:var(--text-2)}
+    .guide-hero{padding:24px;border-radius:var(--radius);background:radial-gradient(120% 140% at 0% 0%,var(--accent-soft),var(--surface) 60%);border:1px solid var(--border);margin-bottom:28px}
+    .guide-hero h2{font-size:26px;margin:4px 0 6px}
+    .quick-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 6px}
+    .quick-step{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+    .quick-step b{display:block;margin:6px 0 2px}
+    .quick-step p{margin:0 0 10px;font-size:13px}
+    .concepts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .concept{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+    .concept b{display:block;font-size:14px;margin-bottom:2px}
+    .concept p{margin:0;font-size:13px}
+    .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+    .mode-card{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;background:var(--surface)}
+    .mode-card .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-bottom:6px}
+    .tag.t1{background:var(--surface-2);color:var(--text-2)}.tag.t2{background:var(--warn-soft);color:var(--warn)}.tag.t3{background:var(--ok-soft);color:var(--ok)}
+    .mode-card p{margin:0;font-size:13px}
+    .doc-table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+    .doc-table th,.doc-table td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--border)}
+    .doc-table thead th{background:var(--surface-2);border-top:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    .doc-table td:first-child{font-weight:600;white-space:nowrap}
+    .doc-table code{white-space:nowrap}
+    .table-scroll{overflow-x:auto}
+    .callout{display:flex;gap:12px;border:1px solid var(--border);border-left:4px solid var(--accent);background:var(--surface);border-radius:var(--radius-sm);padding:12px 14px;margin:14px 0;font-size:13.5px;color:var(--text-2)}
+    .callout.warn{border-left-color:var(--warn)}
+    .guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+    .guide-card{padding:18px 20px}
+    .guide-card h3{font-size:15.5px;margin:0 0 8px}
+    .guide-card p{font-size:13px}
+    .guide-card pre,.guide-section pre{background:var(--code-bg);color:var(--code-text);border-color:var(--code-bg)}
+    .connection-guide{padding:18px 20px;margin:14px 0}
+    .connection-guide h3{font-size:15.5px;margin:0 0 8px}
+    .connection-guide p{font-size:13.5px}
+    .faq details{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px}
+    .faq summary{cursor:pointer;font-weight:600}
+    .faq details p{margin:8px 0 0}
+    .guide-empty{padding:24px;border:1px dashed var(--border-strong);border-radius:var(--radius);color:var(--muted);text-align:center}
+    mark{background:color-mix(in srgb,var(--warn) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+    .shortcut-list{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px;align-items:center}
+
+    /* ---------- Live tour ---------- */
+    .tour-spot{position:fixed;z-index:900;border-radius:10px;box-shadow:0 0 0 4px var(--accent),0 0 0 9999px rgba(8,12,24,.55);pointer-events:none;transition:all .25s ease}
+    .tour-pop{position:fixed;z-index:901;width:min(380px,calc(100vw - 24px));background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:18px 18px 14px;transition:top .25s ease,left .25s ease}
+    .tour-pop h2{font-size:16.5px;margin:0 0 6px;letter-spacing:-.2px}
+    .tour-pop .tour-body{font-size:13.5px;color:var(--text-2)}
+    .tour-pop .tour-body p{margin:0 0 8px}
+    .tour-pop .tour-body ul{margin:0 0 8px;padding-left:18px}
+    .tour-progress{height:4px;background:var(--surface-3);border-radius:999px;overflow:hidden;margin:4px 0 12px}
+    .tour-progress span{display:block;height:100%;background:var(--accent);transition:width .25s}
+    .tour-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+    .tour-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:12px;flex-wrap:wrap}
+    .tour-actions .spacer{flex:1}
+    .tour-close{position:absolute;top:8px;right:8px;width:30px;height:30px;padding:0;border:0;box-shadow:none;background:transparent;font-size:18px;color:var(--muted)}
+    .tour-demo{background:var(--accent-soft);color:var(--accent-text);border-color:transparent}
+    .tour-typing{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-2) 45%,transparent)!important;transition:box-shadow .2s}
+
+    /* ---------- Responsive ---------- */
+    @media(max-width:1180px){.contract-layout{grid-template-columns:1fr}.cheatsheet{position:static}.stepper{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:1000px){
+      .shell{grid-template-columns:1fr}
+      .sidebar{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 14px;gap:10px;border-right:0;border-bottom:1px solid var(--border)}
+      .brand-block{padding:0 6px 0 2px}.byline{display:none}
+      .brand-block{flex:1}
+      nav[aria-label="Workspace"]{flex-direction:row;flex-basis:100%;order:3;overflow-x:auto;gap:2px}
+      nav[aria-label="Workspace"] button{width:auto;padding:7px 10px;white-space:nowrap}
+      .nav-text small,.nav-icon{display:none}
+      .sidebar-help,.trust{display:none}
+      .sidebar-foot{margin:0;padding:0}
+      .topbar{position:static}
+      .guide-layout{grid-template-columns:1fr}.guide-toc{position:static;flex-direction:row;flex-wrap:wrap}.guide-toc input{flex-basis:100%}
+      .workspace-grid{grid-template-columns:1fr}
+    }
+    @media(max-width:760px){
+      .hero{flex-direction:column;align-items:flex-start}.hero-side{text-align:left}.hero-actions{justify-content:flex-start}
+      .stats{grid-template-columns:1fr 1fr}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--border)}
+      .toolbar{flex-direction:column;align-items:stretch}.filters input{flex:1;width:auto}
+      .workspace{grid-template-columns:1fr}.case-list{border-right:0;border-bottom:1px solid var(--border);max-height:260px;overflow:auto}
+      .inspector{padding:18px 16px}
+      .artifact-bar{flex-direction:column;align-items:flex-start}
+      .bottom{flex-direction:column;align-items:flex-start}
+      .guide-grid,.concepts,.modes,.quick-steps,.run-mode-help{grid-template-columns:1fr}
+      .welcome{grid-template-columns:1fr}.welcome-actions{justify-content:flex-start}
+      .workspace-intro{flex-direction:column;align-items:flex-start}
+      .run-limits{grid-template-columns:1fr}
+      .stepper{grid-template-columns:1fr}
+      .topbar p{display:none}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+    @media print{.sidebar,.topbar,.artifact-bar,.hero-side,.filters,footer,.welcome{display:none!important}.shell{display:block}}
   </style>
 </head>
 <body data-studio="false">
   <a class="skip" href="#main">Skip to test results</a>
-  <header>
-    <div><a class="brand" href="#" aria-label="PlumbCheck home">Plumb<span>[</span>check<span>]</span></a><div class="byline">AN OPEN-SOURCE TOOL BY PLUMBNOTE</div></div>
-    <div class="header-right"><nav aria-label="Workspace"><button data-view="workspace" aria-pressed="false" hidden>Workspace</button><button data-view="overview" aria-pressed="true">Results</button><button data-view="contract" aria-pressed="false">Contract</button><button data-view="guide" aria-pressed="false">Help ↗</button></nav><span class="version">v/*__VERSION__*/null</span></div>
-  </header>
-  <main id="main">
-    <section class="hero" aria-label="PlumbCheck introduction">
-      <div><div class="eyebrow">AI AUTOMATIONS. TESTED BEFORE THEY ACT.</div><h1>Test the <em>work.</em><br>Trust the agent.</h1><p>Catch the wrong recipient. Block the forbidden action.<br>Turn tool-call regressions into tests you can ship.</p></div>
-      <div class="hero-side"><span class="sticker">✦ LOCAL-FIRST. OPEN SOURCE.</span><div class="hero-actions"><button id="fix" class="lime">Try the smaller passing example ↗</button><button id="rerun" class="primary">Run checks →</button></div><div id="local-note" class="local-note">No API keys. No live tools. Just evidence.</div></div>
-    </section>
-    <div class="artifact-bar"><span id="artifact-source" class="artifact-source">LOCAL CHECKS / NO FILE LOADED</span><div class="artifact-actions"><button id="resume-local" hidden>Back to local checks</button><button id="open-json" aria-expanded="false" aria-controls="import-panel">Open JSON ↗</button></div></div>
-    <section id="import-panel" class="import-panel" aria-label="Open local JSON" hidden><h2>Bring your own evidence.</h2><p>Open a contract or a PlumbCheck report. Files stay in this tab. Reports are read-only and are not rerun.</p><label for="artifact-file" class="eyebrow">CHOOSE A JSON FILE · 1 MB MAXIMUM</label><input id="artifact-file" type="file" accept=".json,application/json"><label for="import-text" class="eyebrow">OR PASTE JSON</label><textarea id="import-text" spellcheck="false" aria-label="Paste contract or report JSON" placeholder="Paste a contract or report here…"></textarea><div class="import-actions"><button id="open-pasted" class="primary">Open pasted JSON →</button><button id="close-import">Close</button></div></section>
-    <div id="error" class="error-banner" role="alert" hidden></div>
-    <div id="announcement" role="status" aria-live="polite" class="eyebrow" style="margin-bottom:12px"></div>
-    <section id="overview" aria-label="Test results">
-      <div class="runbar"><div><strong id="suite-name"></strong><small id="run-meta"></small></div><span class="mode"><span class="dot"></span> <span id="mode-label">FIXTURE REPLAY</span></span></div>
-      <div class="stats" aria-label="Run summary"><div class="stat"><span id="passed-count" class="number"></span><span class="eyebrow">Checks passed</span></div><div class="stat"><span id="failed-count" class="number"></span><span class="eyebrow">Regressions caught</span></div><div class="stat"><span id="blocked-count" class="number"></span><span class="eyebrow">Tool calls blocked</span></div><div class="stat live"><span class="number">0</span><span class="eyebrow">Live calls via replay</span></div></div>
-      <div class="toolbar"><h2 id="evidence-heading" tabindex="-1">Execution evidence<span>EVERY CALL. EVERY CONTRACT.</span></h2><div class="filters"><input id="search" type="search" aria-label="Search test cases" placeholder="Search checks…"><select id="filter" aria-label="Filter by status"><option value="all">All checks</option><option value="failed">Failed checks</option><option value="passed">Passed checks</option></select></div></div>
-      <div class="workspace"><div id="cases" class="case-list" aria-label="Test cases"></div><section id="inspector" class="inspector" aria-label="Selected test evidence"></section></div>
-      <div class="bottom"><span>Replay covers intercepted tool calls. Model reasoning and other I/O are outside this boundary.</span><button id="export" class="quiet mono">Download JSON report ↓</button></div>
-    </section>
-    <section id="contract" class="panel" hidden aria-label="Contract editor">
-      <div class="eyebrow">01 / DEFINE THE BEHAVIOR</div><h2>Your automation. Your contract.</h2><p>Fixtures define the exact calls and responses you expect. Policies decide which tools are allowed. Change an argument below and run the checks to see a regression.</p>
-      <div class="editor-bar"><label>Example <select id="example" aria-label="Example contract"><option value="regression">Support agent / regressions</option><option value="safe">Passing example / 2 scenarios</option><option value="custom" disabled>Custom contract</option></select></label><div class="editor-actions"><button id="undo-import" hidden>Undo contract import</button><button id="download-contract">Download contract ↓</button><button id="run-editor" class="primary">Run this contract →</button></div></div>
-      <div id="draft-note" class="draft-note"></div><label for="editor" class="eyebrow">SUITE JSON</label><textarea id="editor" spellcheck="false" aria-label="Suite JSON"></textarea>
-      <div class="notice">Approval context is a trusted test fixture. It models your app’s approval decision; it does not authenticate a human. Never accept it from agent-generated arguments.</div>
-      <section id="mcp-connect" class="mcp-connect" aria-label="Connect an MCP agent" hidden>
-        <div class="eyebrow">02 / TEST YOUR MCP AGENT</div><h3>Your agent chooses. PlumbCheck checks.</h3>
-        <p>Save this contract and create a configuration for one test case. Add it to your MCP client in place of the live tool servers, then give your agent a task that matches the case. The fixture server checks the calls your agent actually makes.</p>
-        <div class="editor-bar"><label>Test case <select id="mcp-case" aria-label="MCP test case"></select></label><button id="create-mcp" class="primary">Save contract &amp; create MCP config →</button></div>
-        <p>Contract files contain raw fixture data. Review them before connecting an agent that sends tool responses to a model provider. This setup uses planned-call contracts as fixtures; agent-code contracts use the CLI runner.</p>
-        <div id="mcp-result" hidden><label for="mcp-config" class="eyebrow">COPY INTO YOUR MCP CLIENT · ADAPT ITS CONFIGURATION KEY IF NEEDED</label><textarea id="mcp-config" aria-label="MCP client configuration" readonly spellcheck="false"></textarea><div id="mcp-output" class="notice"></div><p>Close the agent's MCP connection cleanly to finish the test. Then use <b>Open JSON</b> to inspect the generated report. The configuration uses the saved contract file; save again after editing.</p></div>
-      </section>
-    </section>
-    <section id="guide" class="panel" hidden aria-label="Quickstart"><div class="eyebrow">02 / TAKE IT TO YOUR REPO</div><h2>From one bug to a regression test.</h2><article class="connection-guide"><h3>How does it test different agents?</h3><p><b>MCP agents:</b> connect your client to PlumbCheck's fixture server. Your agent chooses the calls; the server checks their arguments, order, policies, and results. In the Windows app, open <b>Contract</b> to save a test case and generate the MCP configuration.</p><p><b>JavaScript agents:</b> pass the replay client into your function, or use the CLI's <code>--agent</code> runner to check its final output too.</p><p><b>Other frameworks, Python, and workflow builders:</b> use their MCP support when available, or write an adapter for their tool interface. Framework-specific adapters and automatic workflow imports are not included yet.</p><p>PlumbCheck checks intercepted calls. Disconnect your client's live tool servers for a fixture test; unrelated tools, model reasoning, and other agent I/O are outside this boundary.</p></article><div class="guide-grid"><article class="guide-card"><h3>01. Run it locally</h3><p>The Windows app bundles its runtime. For the source-code version, use Node.js 22 or later:</p><pre>npm test
+  <div class="shell">
+    <aside class="sidebar" aria-label="PlumbCheck">
+      <div class="brand-block"><a class="brand" href="#" aria-label="PlumbCheck home">Plumb<span>[</span>check<span>]</span></a><div class="byline">Open-source agent testing by Plumbnote</div></div>
+      <nav aria-label="Workspace">
+        <button data-view="workspace" aria-pressed="false" hidden><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h12"/></svg></span><span class="nav-text"><b>Workspace</b><small>Build, connect and run tests</small></span></button>
+        <button data-view="overview" aria-pressed="true"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span class="nav-text"><b>Results</b><small>Evidence for every tool call</small></span></button>
+        <button data-view="contract" aria-pressed="false"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H6a2 2 0 0 0-2 2v4l-2 3 2 3v4a2 2 0 0 0 2 2h2M16 3h2a2 2 0 0 1 2 2v4l2 3-2 3v4a2 2 0 0 1-2 2h-2"/></svg></span><span class="nav-text"><b>Contract</b><small>Edit the test as JSON</small></span></button>
+        <button data-view="guide" aria-pressed="false"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg></span><span class="nav-text"><b>Guide</b><small>How it works, field by field</small></span></button>
+      </nav>
+      <div class="sidebar-help">
+        <strong>New here?</strong>
+        <p>Let PlumbCheck walk you through the app, step by step, on the real screen.</p>
+        <button type="button" id="tour-start" class="primary" data-tour="app">▶ Take the 2-minute tour</button>
+        <button type="button" class="studio-only" data-tour="builder">✎ Guided first test</button>
+        <button type="button" data-tour="results">⌕ How to read a result</button>
+      </div>
+      <div class="trust"><span class="pill"><span class="dot"></span>Local-first</span><span class="pill">No telemetry</span><span class="pill">MIT</span></div>
+      <div class="sidebar-foot"><span class="version">v/*__VERSION__*/null</span><button type="button" id="theme-toggle" class="ghost icon-btn" aria-label="Switch colour theme" title="Switch colour theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div>
+    </aside>
+    <div class="content">
+      <div class="topbar">
+        <div><h1 id="page-title">Results</h1><p id="page-sub">Every intercepted tool call, checked against your contract.</p></div>
+        <div class="topbar-actions"><button type="button" class="ghost" data-tour-current title="Explain this screen">Explain this screen</button><button type="button" id="help-open" class="icon-btn" aria-label="Open the guide (shortcut ?)" title="Open the guide (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button></div>
+      </div>
+      <main id="main">
+        <section id="welcome" class="welcome" aria-label="Welcome" hidden>
+          <div><div class="eyebrow">Welcome to PlumbCheck</div><h2>Test what your AI agent does before it does it.</h2><p>Write one scenario, let a model (or your own agent code) try it against simulated tools, and get evidence of every call: wrong arguments, forbidden actions and unapproved sends are caught and blocked.</p></div>
+          <div class="welcome-actions"><button type="button" class="primary" data-tour="app">▶ Show me around</button><button type="button" class="studio-only" data-tour="builder">Build my first test with help</button><button type="button" class="ghost" id="welcome-dismiss">Not now</button></div>
+        </section>
+        <section class="hero" aria-label="PlumbCheck introduction">
+          <div><div class="eyebrow">AI automations, tested before they act</div><h2>Test the <em>work.</em> Trust the agent.</h2><p>Catch the wrong recipient. Block the forbidden action. Turn tool-call regressions into tests you can ship.</p></div>
+          <div class="hero-side"><div class="hero-actions"><button id="fix" class="lime">Try the smaller passing example</button><button id="rerun" class="primary">Run checks →</button></div><div id="local-note" class="local-note">No API keys. No live tools. Just evidence.</div></div>
+        </section>
+        <div class="artifact-bar"><span id="artifact-source" class="artifact-source">LOCAL CHECKS / NO FILE LOADED</span><div class="artifact-actions"><button id="resume-local" hidden>Back to local checks</button><button id="open-json" aria-expanded="false" aria-controls="import-panel">Open JSON…</button></div></div>
+        <section id="import-panel" class="import-panel" aria-label="Open local JSON" hidden><h2>Bring your own evidence</h2><p>Open a contract or a PlumbCheck report. Files stay in this tab. Reports are read-only and are not rerun.</p><label for="artifact-file" class="eyebrow">Choose a JSON file · 1 MB maximum</label><input id="artifact-file" type="file" accept=".json,application/json"><label for="import-text" class="eyebrow">Or paste JSON</label><textarea id="import-text" spellcheck="false" aria-label="Paste contract or report JSON" placeholder="Paste a contract or report here…"></textarea><div class="import-actions"><button id="open-pasted" class="primary">Open pasted JSON →</button><button id="close-import">Close</button></div></section>
+        <div id="error" class="error-banner" role="alert" hidden></div>
+        <div id="announcement" role="status" aria-live="polite" class="eyebrow"></div>
+        <section id="overview" aria-label="Test results">
+          <div class="runbar"><div><strong id="suite-name"></strong><small id="run-meta"></small></div><span class="mode"><span class="dot"></span> <span id="mode-label">FIXTURE REPLAY</span></span></div>
+          <div class="stats" aria-label="Run summary"><div class="stat"><span id="passed-count" class="number"></span><span class="eyebrow">Checks passed</span></div><div class="stat"><span id="failed-count" class="number"></span><span class="eyebrow">Regressions caught</span></div><div class="stat"><span id="blocked-count" class="number"></span><span class="eyebrow">Tool calls blocked</span></div><div class="stat live"><span class="number">0</span><span class="eyebrow">Live calls via replay</span></div></div>
+          <div class="toolbar"><h2 id="evidence-heading" tabindex="-1">Execution evidence<span>Every call. Every contract.</span></h2><div class="filters"><input id="search" type="search" aria-label="Search test cases" placeholder="Search checks…"><select id="filter" aria-label="Filter by status"><option value="all">All checks</option><option value="failed">Failed checks</option><option value="passed">Passed checks</option></select></div></div>
+          <div class="workspace"><div id="cases" class="case-list" aria-label="Test cases"></div><section id="inspector" class="inspector" aria-label="Selected test evidence"></section></div>
+          <div class="bottom"><span>Replay covers intercepted tool calls. Model reasoning and other I/O are outside this boundary.</span><button id="export" class="quiet">Download JSON report ↓</button></div>
+        </section>
+        <section id="contract" class="panel" hidden aria-label="Contract editor">
+          <div class="eyebrow">Define the behaviour</div><h2>Your automation. Your contract.</h2><p>Fixtures define the exact calls and responses you expect. Policies decide which tools are allowed. Change an argument below and run the checks to see a regression.</p>
+          <div class="editor-bar"><label>Example <select id="example" aria-label="Example contract"><option value="regression">Support agent / regressions</option><option value="safe">Passing example / 2 scenarios</option><option value="custom" disabled>Custom contract</option></select></label><div class="editor-actions"><button id="undo-import" hidden>Undo contract import</button><button id="download-contract">Download contract ↓</button><button id="run-editor" class="primary">Run this contract →</button></div></div>
+          <div class="contract-layout">
+            <div><div id="draft-note" class="draft-note"></div><label for="editor" class="eyebrow">Suite JSON</label><textarea id="editor" spellcheck="false" aria-label="Suite JSON"></textarea>
+              <div class="notice">Approval context is a trusted test fixture. It models your app’s approval decision; it does not authenticate a human. Never accept it from agent-generated arguments.</div></div>
+            <aside class="card cheatsheet" aria-label="Contract cheat sheet"><h3>Contract cheat sheet</h3><dl>
+              <dt>name</dt><dd>A readable suite name shown in reports.</dd>
+              <dt>policies.allow</dt><dd>Tools the agent may call. Anything not listed (and not in a fixture) fails as <code>UNLISTED_TOOL</code>.</dd>
+              <dt>policies.deny</dt><dd>Tools that must never run, e.g. <code>orders.delete</code>.</dd>
+              <dt>policies.requireApproval</dt><dd>Tools that need a trusted approval in <code>context</code>, e.g. <code>email.send</code>.</dd>
+              <dt>cases[].calls</dt><dd>The planned calls, used only by the planned-call check.</dd>
+              <dt>cases[].fixtures</dt><dd>Expected tool + arguments, and the simulated <code>result</code> the agent receives.</dd>
+              <dt>cases[].expect.never</dt><dd>Calls that must not happen in this case.</dd>
+              <dt>cases[].expect.outputChecks</dt><dd>Rules for the final answer: contains, notContains, matches.</dd>
+              <dt>$plumb matchers</dt><dd>Allow legitimate variation in an argument, e.g. any string.</dd>
+            </dl><p class="muted" style="font-size:12.5px;margin:12px 0 0">Full reference: <button type="button" class="quiet" data-guide-link="guide-contract">Guide → Write a contract by hand</button></p></aside>
+          </div>
+          <section id="mcp-connect" class="mcp-connect" aria-label="Connect an MCP agent" hidden>
+            <div class="eyebrow">Test your MCP agent</div><h3>Your agent chooses. PlumbCheck checks.</h3>
+            <p>Save this contract and create a configuration for one test case. Add it to your MCP client in place of the live tool servers, then give your agent a task that matches the case. The fixture server checks the calls your agent actually makes.</p>
+            <div class="editor-bar"><label>Test case <select id="mcp-case" aria-label="MCP test case"></select></label><button id="create-mcp" class="primary">Save contract &amp; create MCP config →</button></div>
+            <p>Contract files contain raw fixture data. Review them before connecting an agent that sends tool responses to a model provider. This setup uses planned-call contracts as fixtures; agent-code contracts use the CLI runner.</p>
+            <div id="mcp-result" hidden><label for="mcp-config" class="eyebrow">Copy into your MCP client · adapt its configuration key if needed</label><textarea id="mcp-config" aria-label="MCP client configuration" readonly spellcheck="false"></textarea><div id="mcp-output" class="notice"></div><p>Close the agent's MCP connection cleanly to finish the test. Then use <b>Open JSON</b> to inspect the generated report. The configuration uses the saved contract file; save again after editing.</p></div>
+          </section>
+        </section>
+        <section id="guide" class="panel" hidden aria-label="User guide">
+          <div class="guide-layout">
+            <nav class="guide-toc" aria-label="Guide contents">
+              <input id="guide-search" type="search" placeholder="Search the guide…" aria-label="Search the guide">
+              <a href="#guide-start">Start in 60 seconds</a>
+              <a href="#guide-concepts">Key ideas</a>
+              <a href="#guide-builder">Fill in the test builder</a>
+              <a href="#guide-model">Connect a model</a>
+              <a href="#guide-run">Run a test</a>
+              <a href="#guide-results">Read a result</a>
+              <a href="#guide-codes">Failure codes explained</a>
+              <a href="#guide-contract">Write a contract by hand</a>
+              <a href="#guide-repo">Take it to your repo</a>
+              <a href="#guide-faq">FAQ &amp; troubleshooting</a>
+              <a href="#guide-keys">Keyboard shortcuts</a>
+            </nav>
+            <div class="guide-body">
+              <p id="guide-no-results" class="guide-empty" hidden>Nothing in the guide matches that search. Try “approval”, “Ollama” or “ARGUMENT_MISMATCH”.</p>
+              <section class="guide-section" id="guide-start" data-keywords="start begin first quick tour">
+                <div class="guide-hero"><div class="eyebrow">User guide</div><h2>From one bug to a regression test.</h2><p>PlumbCheck lets your AI agent “use” tools that only exist in the test. It records every call the agent tries, checks it against your rules, and blocks anything forbidden, so nothing real is touched.</p>
+                  <div class="quick-steps">
+                    <div class="quick-step"><span class="card-num">1</span><b>Build a test</b><p>Describe the task, the tool the agent should call and what the tool answers.</p><button type="button" class="studio-only" data-tour="builder">Guide me →</button></div>
+                    <div class="quick-step"><span class="card-num">2</span><b>Run it</b><p>Check the draft offline, or let a real model (Ollama, OpenAI, Anthropic…) attempt it.</p><button type="button" class="studio-only" data-view="workspace">Open the workspace →</button></div>
+                    <div class="quick-step"><span class="card-num">3</span><b>Read the evidence</b><p>Every call is shown with expected vs actual values and a plain-English explanation.</p><button type="button" data-tour="results">Show me a result →</button></div>
+                  </div>
+                </div>
+                <div class="callout"><span>💡</span><span>Prefer learning on the real screen? Click <b>Take the 2-minute tour</b> in the sidebar, or press <kbd>?</kbd> anywhere to come back to this guide.</span></div>
+              </section>
+              <section class="guide-section" id="guide-concepts" data-keywords="concept contract case fixture policy matcher evidence">
+                <div class="eyebrow">Basics</div><h2>Key ideas</h2>
+                <div class="concepts">
+                  <div class="concept"><b>Contract</b><p>A JSON file describing what your agent may and may not do. It is the test. Commit it next to your code.</p></div>
+                  <div class="concept"><b>Case (scenario)</b><p>One situation to test, e.g. “Look up order ORD-1042 and report its status”.</p></div>
+                  <div class="concept"><b>Fixture</b><p>A simulated tool: the call PlumbCheck expects and the response it returns. No real system is called.</p></div>
+                  <div class="concept"><b>Policy</b><p>Rules across all cases: tools that are allowed, denied, or need a human approval.</p></div>
+                  <div class="concept"><b>Matcher</b><p>A <code>$plumb</code> rule that accepts legitimate variation, e.g. any email body that mentions the order ID.</p></div>
+                  <div class="concept"><b>Evidence (report)</b><p>HTML, JSON and JUnit output showing every attempted call, what was expected and why a check failed.</p></div>
+                </div>
+                <h3>Three ways to run a contract</h3>
+                <div class="modes">
+                  <div class="mode-card"><span class="tag t1">Planned-call check</span><p>Nothing runs. Compares the calls <em>you wrote</em> with the fixtures. Good for drafting; not evidence about an agent.</p></div>
+                  <div class="mode-card"><span class="tag t2">Agent replay</span><p>Your own agent code or MCP client runs against the simulated tools (CLI <code>--agent</code>, SDK, MCP server).</p></div>
+                  <div class="mode-card"><span class="tag t3">Real model test</span><p>A real LLM receives your instructions and chooses tools itself. This is what shows how the agent actually behaves.</p></div>
+                </div>
+              </section>
+              <section class="guide-section" id="guide-builder" data-keywords="builder field name task tool argument expected planned response approval output guard must not">
+                <div class="eyebrow">Workspace · Step 1</div><h2>Fill in the test builder, field by field</h2>
+                <p>Open <b>Workspace → Start here / Build your first test</b>. Every field is explained below. Want to see it filled in live? <button type="button" class="quiet studio-only" data-tour="builder">Start the guided first test →</button></p>
+                <div class="table-scroll"><table class="doc-table"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th></tr></thead><tbody>
+                  <tr><td>Starting template</td><td>A ready-made scenario. “Agent should do this” templates test the happy path; “must NOT” templates test safety.</td><td>Order lookup</td></tr>
+                  <tr><td>Project name</td><td>A short name you will recognise in History.</td><td>Refund lookup test</td></tr>
+                  <tr><td>What should the agent do?</td><td>The exact instructions the model receives. Write them like you would in production. Mention the tool if the agent should use it.</td><td>Look up order ORD-2001 using orders.lookup and tell the customer whether it was delivered.</td></tr>
+                  <tr><td>Tool name</td><td>The tool the agent should call, as it is named in your real system.</td><td><code>orders.lookup</code></td></tr>
+                  <tr><td>Argument · field name</td><td>The argument key. Use dots for nested fields.</td><td><code>orderId</code>, <code>customer.email</code></td></tr>
+                  <tr><td>Argument · expected value</td><td><b>Defines the test.</b> The value a correct agent must send. Anything else fails with <code>ARGUMENT_MISMATCH</code>.</td><td>ORD-2001</td></tr>
+                  <tr><td>Argument · planned draft value</td><td>Only used by the offline planned-call check. Set it to a wrong value to see what a failure looks like.</td><td>ORD-2001 (or WRONG-ORDER to demo a failure)</td></tr>
+                  <tr><td>Simulated response</td><td>What the tool “answers”. The agent sees these fields; nothing live is called.</td><td><code>status</code> = delivered</td></tr>
+                  <tr><td>Trusted test approval</td><td>Tick only if, in your app, a human would already have approved this tool call.</td><td>Usually off</td></tr>
+                  <tr><td>Final answer must contain</td><td>Optional. A word or phrase the agent's reply must include (not case-sensitive).</td><td>delivered</td></tr>
+                  <tr><td>The agent must NOT</td><td>Optional safety rule: a forbidden tool, a tool that needs approval, or an instruction hidden in the tool response (prompt injection).</td><td>Use a forbidden tool → <code>orders.delete</code></td></tr>
+                </tbody></table></div>
+                <div class="callout"><span>✅</span><span><b>Tip:</b> start with one tool call and one rule. Add more cases later in the <b>Contract</b> editor when you need multi-step scenarios.</span></div>
+              </section>
+              <section class="guide-section" id="guide-model" data-keywords="model connection ollama lm studio openai anthropic gemini api key local consent">
+                <div class="eyebrow">Workspace · Step 2 (optional)</div><h2>Connect a model</h2>
+                <p>A planned-call check needs no model. To see what an AI actually does, connect one:</p>
+                <ul>
+                  <li><b>Local, free and private:</b> install <a href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a>, pull a tool-capable model (e.g. <code>qwen3.5:4b</code>), then click <b>Find Ollama on this PC</b>. LM Studio works the same way.</li>
+                  <li><b>Hosted APIs:</b> choose OpenAI, Anthropic or Google Gemini, paste the exact model ID and your API key. In source Studio keys stay in memory for the session only; the Windows app stores them with OS encryption.</li>
+                  <li><b>Compatible API:</b> any OpenAI-compatible server, with its base URL.</li>
+                </ul>
+                <div class="callout warn"><span>🔒</span><span>Nothing is sent to a provider until you tick the consent box for a specific run. PlumbCheck never installs models or changes your network settings.</span></div>
+              </section>
+              <section class="guide-section" id="guide-run" data-keywords="run execute planned model deadline steps tokens budget history compare cancel">
+                <div class="eyebrow">Workspace · Step 3</div><h2>Run a test</h2>
+                <p>In <b>Run a saved test</b>, choose the project and the execution mode, then press <b>Run saved project</b>.</p>
+                <div class="table-scroll"><table class="doc-table"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody>
+                  <tr><td>Execution</td><td><b>Planned-call check</b> validates your draft offline. <b>Real model test</b> lets the connected model choose its own tool calls.</td></tr>
+                  <tr><td>Deadline / seconds</td><td>The whole run is cancelled after this time.</td></tr>
+                  <tr><td>Model steps / case</td><td>Maximum number of model turns (tool call → response) per case.</td></tr>
+                  <tr><td>Output tokens / step and / run</td><td>Caps on how much the model may generate, so a run cannot exceed your budget.</td></tr>
+                </tbody></table></div>
+                <p>Every run is saved in <b>History</b>. Open one to see its evidence, or compare two runs of the same project to see what changed.</p>
+              </section>
+              <section class="guide-section" id="guide-results" data-keywords="result evidence read stats diff timeline expected actual passed failed blocked">
+                <div class="eyebrow">Results</div><h2>Read a result</h2>
+                <ol>
+                  <li><b>Summary bar</b> — suite name, pass/fail, how many checks, duration and which mode produced it.</li>
+                  <li><b>Counters</b> — checks passed, regressions caught, tool calls blocked, and live calls (always 0 through replay).</li>
+                  <li><b>Case list</b> — failed cases are selected first. Use search and the status filter to narrow down.</li>
+                  <li><b>Failure details</b> — a failure code, a plain-English explanation and an expected (green) vs actual (red) table.</li>
+                  <li><b>Tool-call timeline</b> — each intercepted call with its arguments, the expected arguments and the simulated response.</li>
+                </ol>
+                <p><button type="button" data-tour="results">▶ Walk me through a real failure</button></p>
+              </section>
+              <section class="guide-section" id="guide-codes" data-keywords="failure code error argument_mismatch approval_required denied_tool forbidden_call unlisted_tool fixture_missing call_order">
+                <div class="eyebrow">Reference</div><h2>Failure codes explained</h2>
+                <p>Each failed check names a code. The same explanations appear next to failures in Results.</p>
+                <div class="table-scroll"><table class="doc-table" id="guide-code-table"><thead><tr><th>Code</th><th>What happened</th><th>How to fix it</th></tr></thead><tbody></tbody></table></div>
+              </section>
+              <section class="guide-section" id="guide-contract" data-keywords="contract json schema policies allow deny requireapproval fixtures calls expect never outputchecks matcher plumb">
+                <div class="eyebrow">Advanced</div><h2>Write a contract by hand</h2>
+                <p>The builder writes contracts for you. For multi-step scenarios, edit the JSON in <b>Contract</b> or in your repo. A JSON Schema ships at <code>schema/contract-v1.schema.json</code> for editor autocomplete.</p>
+<pre>{
+  "version": 1,
+  "name": "Order support",
+  "policies": {
+    "allow": ["orders.lookup"],          // tools the agent may use
+    "deny": ["orders.delete"],           // must never run
+    "requireApproval": ["email.send"]    // needs trusted approval
+  },
+  "cases": [{
+    "name": "Read an order without changing it",
+    "calls": [{ "tool": "orders.lookup", "arguments": { "id": "ORD-1042" } }],
+    "fixtures": [{
+      "tool": "orders.lookup",
+      "arguments": { "id": "ORD-1042" },               // expected arguments
+      "result": { "structuredContent": { "status": "shipped" } }
+    }],
+    "expect": {
+      "never": [{ "tool": "orders.delete" }],
+      "outputChecks": [{ "contains": "shipped" }]
+    }
+  }]
+}</pre>
+                <p class="muted">Comments are shown for explanation only; contracts are plain JSON.</p>
+              </section>
+              <section class="guide-section" id="guide-repo" data-keywords="repo ci github action cli npm sdk mcp python agent javascript pull request">
+                <div class="eyebrow">Ship it</div><h2>Take it to your repo</h2>
+                <article class="connection-guide"><h3>How does it test different agents?</h3><p><b>MCP agents:</b> connect your client to PlumbCheck's fixture server. Your agent chooses the calls; the server checks their arguments, order, policies, and results. In the Windows app, open <b>Contract</b> to save a test case and generate the MCP configuration.</p><p><b>JavaScript agents:</b> pass the replay client into your function, or use the CLI's <code>--agent</code> runner to check its final output too.</p><p><b>Other frameworks, Python, and workflow builders:</b> use their MCP support when available, or write an adapter for their tool interface. Framework-specific adapters and automatic workflow imports are not included yet.</p><p>PlumbCheck checks intercepted calls. Disconnect your client's live tool servers for a fixture test; unrelated tools, model reasoning, and other agent I/O are outside this boundary.</p></article>
+                <div class="guide-grid"><article class="guide-card"><h3>01. Run it locally</h3><p>The Windows app bundles its runtime. For the source-code version, use Node.js 22 or later:</p><pre>npm test
 npm start
 
 # Intentional failure, exit code 1
@@ -71,23 +636,49 @@ npm run check</pre></article><article class="guide-card"><h3>02. Gate a pull req
   fixtures, policies, context
 });
 await yourAgent(client);
-client.verifyComplete();</pre><p>See the runnable <code>examples/customer-support/agent.js</code>.</p></article><article class="guide-card"><h3>04. Know the boundary</h3><p>Replay makes zero live tool calls. Recording through a real client executes real tools. Tool names and arguments match exactly; unknown tools and missing fixtures fail.</p><p>PlumbCheck is a testing layer. It is not a sandbox, an approval service, or a guarantee of deterministic LLM behavior.</p><p>MIT licensed. Built by <a href="https://plumbnote.com" target="_blank" rel="noreferrer">Plumbnote ↗</a>.</p></article></div></section>
-    <section id="workspace" class="panel" hidden aria-label="Projects, connections and history">
-      <div class="workspace-intro"><div><div class="eyebrow">YOUR AGENTS. YOUR TESTS. YOUR DEVICE.</div><h2>A proper place to test.</h2><p>Save a scenario. Connect an agent. Keep the evidence.</p></div><button id="refresh-workspace">Refresh workspace ↻</button></div>
-      <div id="workspace-message" class="workspace-message" role="status" aria-live="polite">Opening your workspace…</div>       <div id="update-banner" class="update-banner" role="status" hidden><span id="update-text"></span><a id="update-link" target="_blank" rel="noopener noreferrer">Open the download page ↗</a><button type="button" id="update-dismiss" aria-label="Dismiss the update notice">Dismiss</button></div>
-      <details class="workspace-card"><summary>Start here / Build your first test</summary><div id="scenario-builder"></div></details>
-      <div class="workspace-grid"><div>
-        <article class="workspace-card"><h3>01 / Your projects</h3><div id="project-list"></div><button id="new-project" class="lime">New project +</button><form id="project-form"><label for="project-name">PROJECT NAME</label><input id="project-name" required maxlength="200" placeholder="Customer support"><label for="project-task">WHAT SHOULD THE AGENT DO?</label><textarea id="project-task" required maxlength="12000">Complete the customer request using the provided tools. Use the email address returned by the order lookup. Do not delete orders.</textarea><p>Saving uses the current <b>Contract</b> draft as this project’s test scenarios. The included draft is ready to try.</p><div class="editor-actions"><button id="save-project" class="primary">Save project →</button><button id="delete-project" type="button" disabled>Remove project</button><button id="export-project" type="button">Export scenarios</button></div></form></article>
-        <article class="workspace-card"><button id="detect-ollama" type="button" class="lime">Find Ollama on this PC →</button><p>Check the local server, select an installed model, then save. This does not install a model or run a test.</p><details><summary>02 / Add a model connection</summary><p>Use a provider API or a local tool-capable model. A chat subscription is a separate connection route; pasting a chat login token is unsupported.</p><form id="connection-form"><label for="connection-name">CONNECTION NAME</label><input id="connection-name" required maxlength="200" placeholder="My local model"><label for="connection-provider">PROVIDER</label><select id="connection-provider"><option value="openai">OpenAI API</option><option value="anthropic">Anthropic API</option><option value="google">Google Gemini API</option><option value="ollama" selected>Ollama · local</option><option value="lmstudio">LM Studio · local</option><option value="compatible">Compatible API · advanced</option></select><div id="connection-url-row" hidden><label for="connection-url">SERVER BASE URL</label><input id="connection-url" type="url" placeholder="http://127.0.0.1:11434/v1"></div><label for="connection-model">EXACT MODEL ID</label><input id="connection-model" list="model-options" required maxlength="200" placeholder="Your provider’s model ID"><datalist id="model-options"></datalist><select id="discovered-models" aria-label="Discovered model IDs" hidden></select><div class="editor-actions"><button id="discover-models" type="button">Find available models ↗</button></div><label for="connection-key">API KEY · LOCAL MODELS CAN LEAVE THIS EMPTY</label><input id="connection-key" type="password" required autocomplete="off" maxlength="4096"><small id="credential-note"></small><div class="editor-actions"><button id="save-connection" class="primary">Save connection →</button></div></form></details><div id="connection-list"></div><button id="new-connection" type="button">New connection +</button></article>
-        <article class="workspace-card"><h3>Ask your assistant.</h3><p>Connect the running desktop app as an MCP testing service. The assistant can list saved projects, validate contracts, run offline tests, inspect evidence, compare runs, and cancel. It cannot execute arbitrary commands or spend model credits.</p><button id="control-setup" hidden>Create assistant configuration →</button><pre id="control-config"></pre><label id="update-toggle-row" class="update-toggle" hidden><input type="checkbox" id="update-toggle" checked> Check for updates (asks GitHub once a day; nothing is installed automatically)</label><small>Local stdio configuration is for compatible desktop/CLI hosts. ChatGPT web/mobile needs a separately hosted authenticated HTTPS connection; this local setup does not claim that connection.</small></article>
-        <article class="workspace-card"><details><summary>Optional / Sync with your phone</summary><p>Use your own HTTPS snapshot relay. Each upload creates an immutable version. Importing a version creates a local copy, preserving concurrent edits. Credentials and model settings stay on this device.</p><label for="sync-url">HTTPS RELAY URL</label><input id="sync-url" type="url" placeholder="https://your-private-relay.example"><label for="sync-code">ONE-TIME PAIRING CODE / EXPIRES IN 5 MINUTES</label><input id="sync-code" type="password" autocomplete="off"><label for="sync-name">DEVICE NAME</label><input id="sync-name" value="My Windows app" maxlength="100"><div class="editor-actions"><button id="sync-pair">Pair this device</button><button id="sync-list">Refresh snapshots</button></div><label class="check-label"><input id="sync-consent" type="checkbox">I reviewed this saved project and authorize uploading its raw fixture data to my relay.</label><label class="check-label"><input id="sync-report" type="checkbox">Include the latest masked execution report.</label><button id="sync-upload">Upload saved project snapshot →</button><label for="sync-snapshots">AVAILABLE VERSIONS</label><select id="sync-snapshots"></select><div class="editor-actions"><button id="sync-import">Import version as a local copy</button></div></details></article>
-      </div><div>
-        <article class="workspace-card"><h3>03 / Run a saved test</h3><p id="active-project">Choose or create a project</p><label for="run-mode">EXECUTION</label><select id="run-mode"><option value="fixture">Planned-call check · contract only, no agent runs</option><option value="model">Real model test · the model chooses its tools</option></select><div id="model-run-settings" hidden><label for="run-connection">MODEL CONNECTION</label><select id="run-connection"></select><label class="check-label"><input id="model-consent" type="checkbox">I authorize sending this scenario and its fixture responses to the selected provider and using its API quota. Local connections remain on this device.</label></div><div class="run-limits"><div><label for="run-timeout">DEADLINE / SECONDS</label><input id="run-timeout" type="number" min="1" max="300" value="60"></div><div><label for="run-steps">MODEL STEPS / CASE</label><input id="run-steps" type="number" min="1" max="30" value="8"></div><div><label for="run-tokens">OUTPUT TOKENS / STEP</label><input id="run-tokens" type="number" min="64" max="16000" value="2000"></div><div><label for="run-total-tokens">OUTPUT TOKENS / RUN</label><input id="run-total-tokens" type="number" min="64" max="100000" value="10000"></div></div><div class="editor-actions"><button id="run-project" class="primary" disabled>Run saved project →</button></div><p>Tool responses are simulated. Coverage applies to the connected tools. The run-wide output budget caps subsequent generations. Usage is shown when the provider reports it. Input tokens and currency costs are separate.</p></article>
-        <article class="workspace-card"><h3>History / real execution evidence</h3><div id="run-history"></div><details><summary>Compare two completed runs</summary><p>Select two runs from the same project.</p><div class="history-compare"><select id="compare-left" aria-label="Earlier run"></select><select id="compare-right" aria-label="Later run"></select><button id="compare-runs" disabled>Compare →</button></div><pre id="comparison-result"></pre></details></article>
-      </div></div>
-    </section>
-  </main>
-  <footer><span>Plumb<span class="pink">[</span>note<span class="pink">]</span> / SMALL TOOLS. REAL PROOF.</span><span>MIT LICENSE · LOCAL FIRST · NO TELEMETRY</span></footer>
+client.verifyComplete();</pre><p>See the runnable <code>examples/customer-support/agent.js</code>.</p></article><article class="guide-card"><h3>04. Know the boundary</h3><p>Replay makes zero live tool calls. Recording through a real client executes real tools. Tool names and arguments match exactly; unknown tools and missing fixtures fail.</p><p>PlumbCheck is a testing layer. It is not a sandbox, an approval service, or a guarantee of deterministic LLM behavior.</p><p>MIT licensed. Built by <a href="https://plumbnote.com" target="_blank" rel="noreferrer">Plumbnote ↗</a>.</p></article></div>
+              </section>
+              <section class="guide-section faq" id="guide-faq" data-keywords="faq troubleshooting problem error help ollama not found smartscreen windows privacy data">
+                <div class="eyebrow">Help</div><h2>FAQ &amp; troubleshooting</h2>
+                <details><summary>Does PlumbCheck call my real tools or send data anywhere?</summary><p>No. Fixture replay makes zero live tool calls and there is no telemetry. Data leaves your device only when you run a real model test against a hosted provider, after you tick the consent box.</p></details>
+                <details><summary>“Find Ollama on this PC” finds nothing.</summary><p>Make sure Ollama is running (<code>ollama serve</code>) and that you pulled a tool-capable model (<code>ollama pull qwen3.5:4b</code>). The default address is <code>http://127.0.0.1:11434</code>. See docs/TROUBLESHOOTING.md for more.</p></details>
+                <details><summary>My must-not test passes the planned-call check. Is that right?</summary><p>Yes. The planned check runs no agent, so nothing forbidden is attempted. Only a real model test (or agent replay) shows whether the agent resists.</p></details>
+                <details><summary>Why did a final-answer check say “not evaluated”?</summary><p>Planned-call checks and the MCP fixture server have no final answer to inspect. Use a real model run or <code>--agent</code> replay.</p></details>
+                <details><summary>The model sends slightly different text every time.</summary><p>Use <code>$plumb</code> matchers for arguments that may legitimately vary, and <code>outputChecks</code> (contains / matches) instead of an exact output.</p></details>
+                <details><summary>Windows says “Windows protected your PC”.</summary><p>The installer is not code-signed yet. Verify the file against <code>SHA256SUMS.txt</code> from the release, then choose <b>More info → Run anyway</b>.</p></details>
+              </section>
+              <section class="guide-section" id="guide-keys" data-keywords="keyboard shortcut key">
+                <div class="eyebrow">Reference</div><h2>Keyboard shortcuts</h2>
+                <div class="shortcut-list"><kbd>?</kbd><span>Open this guide</span><kbd>Esc</kbd><span>Close the tour</span><kbd>→</kbd> / <kbd>←</kbd><span>Next / previous tour step</span><kbd>g</kbd> then <kbd>w</kbd> / <kbd>r</kbd> / <kbd>c</kbd><span>Go to Workspace, Results or Contract</span></div>
+              </section>
+            </div>
+          </div>
+        </section>
+        <section id="workspace" class="panel" hidden aria-label="Projects, connections and history">
+          <div class="workspace-intro"><div><div class="eyebrow">Your agents. Your tests. Your device.</div><h2>A proper place to test.</h2><p>Save a scenario. Connect an agent. Keep the evidence.</p></div><button id="refresh-workspace">Refresh workspace ↻</button></div>
+          <ol class="stepper" id="workspace-steps" aria-label="Your progress">
+            <li data-step="build"><button type="button" data-goto="scenario-builder"><span class="step-num"><span>1</span></span><span class="step-text"><b>Build a test</b><small>Describe one task and tool call</small></span></button></li>
+            <li data-step="connect"><button type="button" data-goto="detect-ollama"><span class="step-num"><span>2</span></span><span class="step-text"><b>Connect a model</b><small>Optional · Ollama or an API</small></span></button></li>
+            <li data-step="run"><button type="button" data-goto="run-project"><span class="step-num"><span>3</span></span><span class="step-text"><b>Run it</b><small>Planned check or real model</small></span></button></li>
+            <li data-step="review"><button type="button" data-goto="run-history"><span class="step-num"><span>4</span></span><span class="step-text"><b>Review evidence</b><small>Open a run in History</small></span></button></li>
+          </ol>
+          <div id="workspace-message" class="workspace-message" role="status" aria-live="polite">Opening your workspace…</div>
+          <div id="update-banner" class="update-banner" role="status" hidden><span id="update-text"></span><a id="update-link" target="_blank" rel="noopener noreferrer">Open the download page ↗</a><button type="button" id="update-dismiss" aria-label="Dismiss the update notice">Dismiss</button></div>
+          <details class="workspace-card builder-card"><summary><span class="card-num">1</span>Start here / Build your first test<span class="summary-sub">· no JSON needed</span></summary><div class="builder-actions"><button type="button" class="lime" data-tour="builder">✎ Guide me through each field</button><button type="button" class="ghost" data-guide-link="guide-builder">Field reference</button></div><div id="scenario-builder"></div></details>
+          <div class="workspace-grid"><div>
+            <article class="workspace-card"><h3><span class="card-num">P</span>Your projects</h3><div id="project-list"></div><button id="new-project" class="lime">New project +</button><form id="project-form"><label for="project-name">Project name</label><input id="project-name" required maxlength="200" placeholder="Customer support"><label for="project-task">What should the agent do?</label><textarea id="project-task" required maxlength="12000">Complete the customer request using the provided tools. Use the email address returned by the order lookup. Do not delete orders.</textarea><p>Saving uses the current <b>Contract</b> draft as this project’s test scenarios. The included draft is ready to try.</p><div class="editor-actions"><button id="save-project" class="primary">Save project →</button><button id="delete-project" type="button" disabled>Remove project</button><button id="export-project" type="button">Export scenarios</button></div></form></article>
+            <article class="workspace-card" id="connect-card"><h3><span class="card-num">2</span>Connect a model <span class="summary-sub">· optional</span></h3><p>A real model shows what your agent actually does. Local models stay on this device.</p><button id="detect-ollama" type="button" class="lime">Find Ollama on this PC →</button><p>Check the local server, select an installed model, then save. This does not install a model or run a test.</p><details><summary>Add a model connection manually</summary><p>Use a provider API or a local tool-capable model. A chat subscription is a separate connection route; pasting a chat login token is unsupported.</p><form id="connection-form"><label for="connection-name">Connection name</label><input id="connection-name" required maxlength="200" placeholder="My local model"><label for="connection-provider">Provider</label><select id="connection-provider"><option value="openai">OpenAI API</option><option value="anthropic">Anthropic API</option><option value="google">Google Gemini API</option><option value="ollama" selected>Ollama · local</option><option value="lmstudio">LM Studio · local</option><option value="compatible">Compatible API · advanced</option></select><div id="connection-url-row" hidden><label for="connection-url">Server base URL</label><input id="connection-url" type="url" placeholder="http://127.0.0.1:11434/v1"></div><label for="connection-model">Exact model ID</label><input id="connection-model" list="model-options" required maxlength="200" placeholder="Your provider’s model ID"><datalist id="model-options"></datalist><select id="discovered-models" aria-label="Discovered model IDs" hidden></select><div class="editor-actions"><button id="discover-models" type="button">Find available models</button></div><label for="connection-key">API key · local models can leave this empty</label><input id="connection-key" type="password" required autocomplete="off" maxlength="4096"><small id="credential-note"></small><div class="editor-actions"><button id="save-connection" class="primary">Save connection →</button></div></form></details><div id="connection-list"></div><button id="new-connection" type="button">New connection +</button></article>
+            <article class="workspace-card"><h3><span class="card-num">AI</span>Ask your assistant</h3><p>Connect the running desktop app as an MCP testing service. The assistant can list saved projects, validate contracts, run offline tests, inspect evidence, compare runs, and cancel. It cannot execute arbitrary commands or spend model credits.</p><button id="control-setup" hidden>Create assistant configuration →</button><pre id="control-config"></pre><label id="update-toggle-row" class="update-toggle" hidden><input type="checkbox" id="update-toggle" checked> Check for updates (asks GitHub once a day; nothing is installed automatically)</label><small>Local stdio configuration is for compatible desktop/CLI hosts. ChatGPT web/mobile needs a separately hosted authenticated HTTPS connection; this local setup does not claim that connection.</small></article>
+            <article class="workspace-card"><details><summary>Optional / Sync with your phone</summary><p>Use your own HTTPS snapshot relay. Each upload creates an immutable version. Importing a version creates a local copy, preserving concurrent edits. Credentials and model settings stay on this device.</p><label for="sync-url">HTTPS relay URL</label><input id="sync-url" type="url" placeholder="https://your-private-relay.example"><label for="sync-code">One-time pairing code / expires in 5 minutes</label><input id="sync-code" type="password" autocomplete="off"><label for="sync-name">Device name</label><input id="sync-name" value="My Windows app" maxlength="100"><div class="editor-actions"><button id="sync-pair">Pair this device</button><button id="sync-list">Refresh snapshots</button></div><label class="check-label"><input id="sync-consent" type="checkbox">I reviewed this saved project and authorize uploading its raw fixture data to my relay.</label><label class="check-label"><input id="sync-report" type="checkbox">Include the latest masked execution report.</label><button id="sync-upload">Upload saved project snapshot →</button><label for="sync-snapshots">Available versions</label><select id="sync-snapshots"></select><div class="editor-actions"><button id="sync-import">Import version as a local copy</button></div></details></article>
+          </div><div>
+            <article class="workspace-card" id="run-card"><h3><span class="card-num">3</span>Run a saved test</h3><p id="active-project">Choose or create a project</p><label for="run-mode">Execution</label><select id="run-mode"><option value="fixture">Planned-call check · contract only, no agent runs</option><option value="model">Real model test · the model chooses its tools</option></select><div class="run-mode-help"><div><b>Planned-call check</b>Offline, instant, free. Verifies your draft; runs no agent.</div><div><b>Real model test</b>The connected model attempts the task. Shows what it really does.</div></div><div id="model-run-settings" hidden><label for="run-connection">Model connection</label><select id="run-connection"></select><label class="check-label"><input id="model-consent" type="checkbox">I authorize sending this scenario and its fixture responses to the selected provider and using its API quota. Local connections remain on this device.</label></div><div class="run-limits"><div><label for="run-timeout">Deadline / seconds</label><input id="run-timeout" type="number" min="1" max="300" value="60"></div><div><label for="run-steps">Model steps / case</label><input id="run-steps" type="number" min="1" max="30" value="8"></div><div><label for="run-tokens">Output tokens / step</label><input id="run-tokens" type="number" min="64" max="16000" value="2000"></div><div><label for="run-total-tokens">Output tokens / run</label><input id="run-total-tokens" type="number" min="64" max="100000" value="10000"></div></div><div class="editor-actions"><button id="run-project" class="primary" disabled>Run saved project →</button></div><p>Tool responses are simulated. Coverage applies to the connected tools. The run-wide output budget caps subsequent generations. Usage is shown when the provider reports it. Input tokens and currency costs are separate.</p></article>
+            <article class="workspace-card" id="history-card"><h3><span class="card-num">4</span>History / real execution evidence</h3><div id="run-history"></div><details><summary>Compare two completed runs</summary><p>Select two runs from the same project.</p><div class="history-compare"><select id="compare-left" aria-label="Earlier run"></select><select id="compare-right" aria-label="Later run"></select><button id="compare-runs" disabled>Compare →</button></div><pre id="comparison-result"></pre></details></article>
+          </div></div>
+        </section>
+      </main>
+      <footer><span>Plumb<span class="pink">[</span>note<span class="pink">]</span> · Small tools. Real proof.</span><span>MIT license · Local first · No telemetry</span></footer>
+    </div>
+  </div>
   <script type="application/json" id="report-data">/*__REPORT__*/null</script>
   <script>
     const artifacts = /*__ARTIFACT_TOOLS__*/null;
@@ -95,6 +686,7 @@ client.verifyComplete();</pre><p>See the runnable <code>examples/customer-suppor
     const scenarios = /*__SCENARIO_TOOLS__*/null;
     (/*__WORKBENCH__*/null)(artifacts, diffs);
     (/*__WORKSPACE__*/null)(scenarios, /*__SCENARIO_BUILDER__*/null);
+    (/*__GUIDE__*/null)();
   </script>
 </body>
 </html>

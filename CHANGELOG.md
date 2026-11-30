@@ -4,6 +4,18 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+### Added
+- **In-app user guide** (Guide view, or press `?`): a searchable handbook with a 60-second start, key ideas, a field-by-field reference for the test builder, model connections, run settings, how to read a result, every failure code explained, a hand-written contract walkthrough, CI usage, FAQ and keyboard shortcuts.
+- **Live guided tours** that spotlight the real screen: an app tour, a **guided first test** that walks each builder field and can type an example into it (“Show me”), and a walkthrough of a failing result. “Explain this screen” starts the tour for the current view.
+- Failed checks in Results now show a plain-English **“What this means / Next step”** explanation under each failure code.
+- A four-step progress tracker in Workspace (Build → Connect → Run → Review) that ticks off as you go, a one-time welcome card, a contract cheat sheet beside the JSON editor, and `g w` / `g r` / `g c` navigation shortcuts.
+
+### Changed
+- **Redesigned interface** for clarity: sidebar navigation with descriptions, a calmer neutral palette with clear pass/fail colours, readable type, card-based layout, and automatic **dark mode** (with a light/dark/system toggle). The same design applies to saved HTML reports. All element IDs and behaviour are unchanged.
+
+### Fixed
+- The package-content test now understands the `npm pack --json` output format of npm 12.
+
 ## [1.0.1] - 2026-11-21
 
 A patch release: two keyboard-accessibility fixes, a second example agent and dependency updates. Thanks to @flipcyde101, who contributed all three code changes. Windows binaries are still unsigned while the SignPath Foundation application is pending; verify downloads against `SHA256SUMS.txt`.
