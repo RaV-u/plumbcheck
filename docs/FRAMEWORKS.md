@@ -14,6 +14,8 @@ Keep your agent exactly as it is. Wrap its tools once, and PlumbCheck answers ev
 | [Pydantic AI](https://ai.pydantic.dev) | Python | `replay_tools(tools, client)` | `Agent.run_sync` with `FunctionModel` |
 | [smolagents](https://huggingface.co/docs/smolagents) | Python | `replay_tools(tools, client)` | `Tool.__call__` |
 | [LlamaIndex](https://docs.llamaindex.ai) | Python | `replay_tools(tools, client)` | `FunctionTool.call` |
+| [CrewAI](https://docs.crewai.com) | Python | `replay_tools(tools, client)` | `Crew.kickoff` with a scripted `BaseLLM` |
+| [AutoGen](https://microsoft.github.io/autogen/) (0.4+) | Python | `replay_tools(tools, client)` | `AssistantAgent.run` with `ReplayChatCompletionClient` |
 
 "Verified through" is what CI runs on every change against pinned framework versions ([`compat/frameworks`](../compat/frameworks), [`compat/python`](../compat/python)): a correct tool call passes and a forbidden one fails, with zero live tool calls. Anything that can call a tool through an MCP client, or through a `callTool({ name, arguments })` function, works without an adapter.
 
@@ -71,7 +73,11 @@ Fixture results written MCP-style (`{ content, structuredContent }`) are unwrapp
 
 ## Python
 
-Copy `adapters/python/plumbcheck.py` and `adapters/python/plumbcheck_frameworks.py` into your test path (or put `node_modules/plumbcheck/adapters/python` on `PYTHONPATH`).
+```bash
+pip install plumbcheck        # needs Node.js 22+ on PATH; no other dependencies
+```
+
+Without pip, `adapters/python/plumbcheck.py` and `plumbcheck_frameworks.py` also ship in the npm package: put `node_modules/plumbcheck/adapters/python` on `PYTHONPATH`.
 
 ```python
 from plumbcheck import ReplayClient
@@ -90,7 +96,29 @@ The same `replay_tools(tools, client)` call works for:
 - **Pydantic AI**: tools built with `Tool(fn)`; schemas are carried over with `Tool.from_schema`.
 - **smolagents**: `@tool` functions and `Tool` subclasses.
 - **LlamaIndex**: `FunctionTool` objects; sync and async calls are both replayed.
+- **CrewAI**: `@tool` functions and `BaseTool` subclasses: `Agent(..., tools=replay_tools(tools, client))`. The tool keeps its name, description and `args_schema`.
+- **AutoGen** (`autogen-agentchat` 0.4+): `FunctionTool` and other `autogen_core` tools: `AssistantAgent(..., tools=replay_tools(tools, client))`. The argument model, and so the JSON schema the model sees, is unchanged.
 
 Async frameworks run the synchronous `ReplayClient` in a worker thread; an `AsyncReplayClient` is awaited directly. Only calls through wrapped tools are replayed: your Python code itself is not isolated.
 
-CrewAI and AutoGen are not covered yet. Contributions with a check in `compat/python` are welcome.
+### Record with your real Python tools
+
+Write the agent as `run(client, input)` and wrap its tools with `replay_tools(tools, client)`. `record_agent` runs it once with a client that calls the real tools and writes the contract; the same function replays later with a `ReplayClient`:
+
+```python
+from plumbcheck import ReplayClient
+from plumbcheck_frameworks import record_agent, replay_tools
+
+def run(client, input):
+    agent = Agent(model, tools=replay_tools(tools, client))
+    return agent.run_sync(input["message"]).output
+
+record_agent(run, tools, input={"message": "Where is ORD-1042?"}, name="Look up", out="plumbcheck/contract.json")
+
+with ReplayClient("plumbcheck/contract.json", "Look up") as client:   # offline from here on
+    run(client, {"message": "Where is ORD-1042?"})
+```
+
+The contract allows every recorded tool and declares each tool's description and argument schema; add `deny`, `requireApproval` and `expect.never` rules yourself. `append=True` adds a case. For lower-level control, `tools_as_client(tools)` is the real-tool client and `Recorder(client)` records any client. Recording calls real tools: use test accounts and synthetic data, and review fixtures for secrets before committing.
+
+CrewAI requires an older `openai` package than the OpenAI Agents SDK, so CI checks it in its own environment (`compat/python/requirements-crewai.txt`).

@@ -42,6 +42,8 @@ npx plumbcheck studio    # build tests visually; press ? for the guide
 
 Requires Node.js 22+. `demo` exits 1 on purpose and writes `reports/demo/report.html`.
 
+**Python:** `pip install plumbcheck` (Node.js 22+ on PATH, no other dependencies), then wrap your LangChain, CrewAI, AutoGen, OpenAI Agents, Pydantic AI, smolagents or LlamaIndex tools with `replay_tools(tools, client)`. [Python guide](adapters/python/README.md).
+
 **Windows app (no Node.js needed):** download `PlumbCheck-…-Windows-x64-Setup.exe` from the [latest release](https://github.com/stepan4002/plumbcheck/releases) and run it. > **The Windows installer is not code-signed yet.** Windows SmartScreen will show "Windows protected your PC". Check the file against `SHA256SUMS.txt` from the same release (`Get-FileHash .\PlumbCheck-…-Setup.exe` in PowerShell), then choose **More info → Run anyway**. Free code signing through SignPath Foundation has been applied for and is **pending**; signed builds will follow in a 1.x release ([code signing policy](#code-signing-policy)).
 
 **From source:** `git clone https://github.com/stepan4002/plumbcheck && cd plumbcheck && npm ci && npm run demo`. `npm start` opens the local Studio.
@@ -142,7 +144,7 @@ import { replayTools } from 'plumbcheck';
 export default async (client, { input }) => runMyAgent(input, { tools: replayTools(myTools, client) });
 ```
 
-Verified in CI against the real frameworks: **Vercel AI SDK, OpenAI Agents SDK, LangChain.js/LangGraph.js, Mastra, LlamaIndex.TS**, and in Python (`replay_tools`) **LangChain/LangGraph, OpenAI Agents SDK, Pydantic AI, smolagents, LlamaIndex**. Any MCP client works without an adapter. See [Framework adapters](docs/FRAMEWORKS.md).
+Verified in CI against the real frameworks: **Vercel AI SDK, OpenAI Agents SDK, LangChain.js/LangGraph.js, Mastra, LlamaIndex.TS**, and in Python (`pip install plumbcheck`, `replay_tools`) **LangChain/LangGraph, OpenAI Agents SDK, Pydantic AI, smolagents, LlamaIndex, CrewAI, AutoGen**. Record a contract from a real run in either language (`recordAgent` / `record_agent`). Any MCP client works without an adapter. See [Framework adapters](docs/FRAMEWORKS.md).
 
 ## Record, attack, compare
 

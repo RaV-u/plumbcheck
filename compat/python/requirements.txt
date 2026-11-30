@@ -4,3 +4,6 @@ llama-index-core==0.14.26
 openai-agents==0.26.0
 pydantic-ai-slim==2.77.0
 smolagents==1.26.0
+autogen-agentchat==0.7.5
+autogen-core==0.7.5
+autogen-ext==0.7.5

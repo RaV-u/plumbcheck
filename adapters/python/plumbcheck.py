@@ -17,22 +17,45 @@ class ContractFailed(RuntimeError):
     pass
 
 
+def find_server():
+    """The fixture server script: $PLUMBCHECK_SERVER, the copy bundled in the pip package,
+    a source checkout, or `node_modules/plumbcheck` in the current directory."""
+    configured = os.environ.get("PLUMBCHECK_SERVER")
+    if configured:
+        return Path(configured)
+    here = Path(__file__).resolve().parent
+    for candidate in (
+        here / "_server" / "bin" / "plumbcheck-mcp.mjs",
+        here.parents[1] / "bin" / "plumbcheck-mcp.js",
+        Path.cwd() / "node_modules" / "plumbcheck" / "bin" / "plumbcheck-mcp.js",
+    ):
+        if candidate.exists():
+            return candidate
+    raise FileNotFoundError("PlumbCheck's fixture server was not found. Install with `pip install plumbcheck`, or pass server= / set PLUMBCHECK_SERVER to node_modules/plumbcheck/bin/plumbcheck-mcp.js.")
+
+
 class ReplayClient:
     def __init__(self, contract, case, *, node=None, server=None, out=None, timeout=30):
         self._temporary = tempfile.TemporaryDirectory(prefix="plumbcheck-python-") if out is None else None
         self.out = Path(out or self._temporary.name).resolve()
-        script = Path(server) if server else Path(__file__).resolve().parents[2] / "bin" / "plumbcheck-mcp.js"
+        script = Path(server) if server else find_server()
         self._queue = queue.Queue()
         self._lock = threading.Lock()
         self._id = 0
         self._closed = False
         self.timeout = timeout
         self.report = None
-        self._process = subprocess.Popen(
-            [node or os.environ.get("PLUMBCHECK_NODE", "node"), str(script), str(Path(contract).resolve()), case, "--out", str(self.out)],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            text=True, encoding="utf-8", creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-        )
+        runtime = node or os.environ.get("PLUMBCHECK_NODE", "node")
+        try:
+            self._process = subprocess.Popen(
+                [runtime, str(script), str(Path(contract).resolve()), case, "--out", str(self.out)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, encoding="utf-8", creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+        except FileNotFoundError:
+            if self._temporary:
+                self._temporary.cleanup()
+            raise FileNotFoundError(f"Node.js 22+ is required to run PlumbCheck's fixture server and {runtime!r} was not found. Install Node.js, or pass node= / set PLUMBCHECK_NODE.") from None
         threading.Thread(target=self._read, daemon=True).start()
         try:
             self._request("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "plumbcheck-python", "version": __version__}})
