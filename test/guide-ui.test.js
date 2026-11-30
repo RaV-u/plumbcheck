@@ -43,6 +43,8 @@ async function studioPage(t) {
   t.after(async () => { dom.window.close(); await server.shutdown(); await rm(directory, { recursive: true, force: true }); });
   const $ = id => dom.window.document.getElementById(id);
   await until(() => $('editor').value);
+  // Studio opens the Workspace once its data has loaded; wait so later clicks are not overridden.
+  await until(() => !$('workspace').hidden && $('page-title').textContent === 'Workspace');
   return { dom, $, errors, doc: dom.window.document };
 }
 
