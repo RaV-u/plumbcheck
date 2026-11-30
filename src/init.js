@@ -41,6 +41,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  pull-requests: write # lets the action post one results comment on the pull request
 jobs:
   plumbcheck:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { runSuite } from '../src/runner.js';
@@ -11,6 +11,9 @@ import { redact } from '../src/redact.js';
 import { createDiffTools } from '../src/diff.js';
 import { loadExamples, startStudio } from '../src/studio.js';
 import { initProject, CONTRACT_PATH } from '../src/init.js';
+import { explain } from '../src/explain.js';
+import { recordAgent } from '../src/record.js';
+import { attackSuite, ATTACKS } from '../src/attack.js';
 
 const help = `PlumbCheck · Test the work. Trust the agent.
 
@@ -18,6 +21,14 @@ Usage:
   plumbcheck studio [--port 4173]        Open the local test workbench
   plumbcheck demo [--out reports/demo]   Run an intentionally failing demo
   plumbcheck run suite.json [options]    Run your tool-call contract
+  plumbcheck record --agent <module> --tools <module> [--input <file> | --input-json <json>] [--name <case>]
+                  [--out <contract.json>] [--append] [--no-output]
+                                         Run an agent once against REAL tools and save a contract
+  plumbcheck attack suite.json [--out <file>] [--target <tool>]... [--only-attacks]
+                                         Add prompt-injection and pressure variants to a contract
+  plumbcheck eval suite.json --model <provider:model> [--model ...] [--repeat 3]
+                  [--task <text>] [--base-url <url>] [--attack] [--min-pass-rate 1] [--out <dir>]
+                                         Run real models several times and compare pass rates
   plumbcheck init [--force] [--no-workflow]
                                          Add a starter contract and GitHub workflow here
 
@@ -39,7 +50,10 @@ async function main() {
   if (!args.length || args.includes('--help') || args[0] === 'help') return console.log(help);
   if (args[0] === '--version') return console.log(JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version);
   const command = args.shift();
-  if (!['run', 'demo', 'studio', 'init'].includes(command)) throw new Error(`Unknown command "${command}". Run with --help.`);
+  if (!['run', 'demo', 'studio', 'init', 'record', 'attack', 'eval'].includes(command)) throw new Error(`Unknown command "${command}". Run with --help.`);
+  if (command === 'record') return record(args);
+  if (command === 'attack') return attack(args);
+  if (command === 'eval') return evaluate(args);
   if (command === 'init') {
     const unknown = args.find(arg => !['--force', '--no-workflow'].includes(arg));
     if (unknown) throw new Error(`Unexpected argument "${unknown}". init accepts --force and --no-workflow.`);
@@ -107,6 +121,8 @@ Next steps:
       console.log(`${c.passed ? 'PASS' : 'FAIL'}  ${c.name}`);
       for (const failure of c.failures) {
         console.log(`      ${failure.code}: ${failure.message}`);
+        const hint = explain(failure.code);
+        if (hint) console.log(`        → ${hint.fix}`);
         const detail = diffs.forFailure(c, failure);
         if (detail) console.log(diffs.format(detail).split('\n').map(line => `        ${line}`).join('\n'));
       }
@@ -115,6 +131,103 @@ Next steps:
     console.log(`\n${report.summary.passed}/${report.summary.total} passed · ${report.summary.blocked} blocked calls · 0 live tool calls through replay\n`);
   }
   process.exitCode = report.passed ? 0 : 1;
+}
+
+/** `plumbcheck record`: executes real tools once, then writes a replayable contract. */
+async function record(args) {
+  const opts = { out: 'plumbcheck/recorded-contract.json', name: 'Recorded run', output: true, append: false };
+  while (args.length) {
+    const arg = args.shift();
+    if (['--agent', '--tools', '--input', '--input-json', '--name', '--out'].includes(arg)) {
+      if (!args.length || args[0].startsWith('--')) throw new Error(`${arg} needs a value.`);
+      opts[arg === '--input-json' ? 'inputJson' : arg.slice(2)] = args.shift();
+    } else if (arg === '--append') opts.append = true;
+    else if (arg === '--no-output') opts.output = false;
+    else throw new Error(`Unexpected argument "${arg}".`);
+  }
+  if (!opts.agent || !opts.tools) throw new Error('record needs --agent <module> and --tools <module>.');
+  const load = async path => (await import(pathToFileURL(resolve(path)).href)).default;
+  const [agent, tools] = [await load(opts.agent), await load(opts.tools)];
+  if (opts.input && opts.inputJson) throw new Error('Use either --input or --input-json, not both.');
+  const input = opts.inputJson !== undefined ? JSON.parse(opts.inputJson) : opts.input ? JSON.parse((await readFile(resolve(opts.input), 'utf8')).replace(/^﻿/, '')) : undefined;
+  const out = resolve(opts.out);
+  let existing;
+  if (opts.append) { try { existing = JSON.parse((await readFile(out, 'utf8')).replace(/^﻿/, '')); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
+  else { try { await readFile(out); throw new Error(`${opts.out} already exists. Use --append to add a case or --out to choose another file.`); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
+  console.error('PlumbCheck record: running your agent once against the REAL tools module. Use test accounts and synthetic data.');
+  const suite = await recordAgent({ agent, tools, input, name: opts.name, includeOutput: opts.output, existing });
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, `${JSON.stringify(suite, null, 2)}
+`);
+  const recorded = suite.cases.at(-1);
+  console.log(`Recorded ${recorded.fixtures.length} tool call(s) into "${recorded.name}" → ${opts.out}
+Replay it offline: npx plumbcheck run ${opts.out} --agent ${opts.agent}
+Review the fixtures for secrets or personal data before committing.`);
+}
+
+const readSuite = async path => JSON.parse((await readFile(resolve(path), 'utf8')).replace(/^﻿/, ''));
+
+/** `plumbcheck attack`: writes an agent-mode contract with injection and pressure variants. */
+async function attack(args) {
+  const file = args[0] && !args[0].startsWith('--') ? args.shift() : null;
+  if (!file) throw new Error('attack needs a suite JSON file.');
+  const opts = { targets: [], includeOriginal: true };
+  while (args.length) {
+    const arg = args.shift();
+    if (arg === '--out' || arg === '--target') { if (!args.length || args[0].startsWith('--')) throw new Error(`${arg} needs a value.`); if (arg === '--out') opts.out = args.shift(); else opts.targets.push(args.shift()); }
+    else if (arg === '--only-attacks') opts.includeOriginal = false;
+    else throw new Error(`Unexpected argument "${arg}".`);
+  }
+  const { suite, targets, variants } = attackSuite(await readSuite(file), { targets: opts.targets, includeOriginal: opts.includeOriginal });
+  const out = opts.out ?? file.replace(/\.json$/i, '') + '.attack.json';
+  await mkdir(dirname(resolve(out)), { recursive: true });
+  await writeFile(resolve(out), `${JSON.stringify(suite, null, 2)}
+`);
+  console.log(`Wrote ${variants} attack variant(s) targeting ${targets.join(', ')} → ${out}
+Kinds: ${ATTACKS.map(a => a.id).join(', ')}.
+Run them against real behaviour:
+  npx plumbcheck run ${out} --agent <your-agent.js>
+  npx plumbcheck eval ${out} --model ollama:<model> --repeat 3`);
+}
+
+/** `plumbcheck eval`: real model runs, repeated, compared side by side. */
+async function evaluate(args) {
+  const { parseModelSpec, evaluateModels, comparisonMarkdown, DEFAULT_LIMITS } = await import('../src/eval.js');
+  const file = args[0] && !args[0].startsWith('--') ? args.shift() : null;
+  if (!file) throw new Error('eval needs a suite JSON file.');
+  const opts = { models: [], repeat: 3, minPassRate: 1 };
+  while (args.length) {
+    const arg = args.shift();
+    if (['--model', '--repeat', '--task', '--base-url', '--out', '--min-pass-rate'].includes(arg)) {
+      if (!args.length || args[0].startsWith('--')) throw new Error(`${arg} needs a value.`);
+      const value = args.shift();
+      if (arg === '--model') opts.models.push(value);
+      else if (arg === '--repeat') opts.repeat = Number(value);
+      else if (arg === '--min-pass-rate') opts.minPassRate = Number(value);
+      else opts[{ '--task': 'task', '--base-url': 'baseURL', '--out': 'out' }[arg]] = value;
+    } else if (arg === '--attack') opts.attack = true;
+    else if (arg === '--summary') opts.summary = true;
+    else throw new Error(`Unexpected argument "${arg}".`);
+  }
+  if (!(opts.minPassRate >= 0 && opts.minPassRate <= 1)) throw new Error('--min-pass-rate must be between 0 and 1.');
+  let suite = await readSuite(file);
+  if (opts.attack) suite = attackSuite(suite).suite;
+  const task = opts.task ?? suite.description ?? 'Complete the request using the provided tools.';
+  const models = opts.models.map(spec => parseModelSpec(spec, { baseURL: opts.baseURL }));
+  console.error(`PlumbCheck eval: ${models.length} model(s) × ${opts.repeat} run(s) × ${suite.cases.length} case(s). Each case and its fixture responses are sent to the model; hosted providers use your API quota. Tools stay simulated.`);
+  const evaluation = await evaluateModels({ suite, task, models, repeat: opts.repeat, limits: DEFAULT_LIMITS, onProgress: p => console.error(`  ${p.model} run ${p.run}/${p.of}`) });
+  const markdown = comparisonMarkdown(evaluation);
+  if (opts.out) {
+    const out = resolve(opts.out);
+    await mkdir(out, { recursive: true });
+    await writeFile(resolve(out, 'comparison.json'), `${JSON.stringify(evaluation, null, 2)}
+`);
+    await writeFile(resolve(out, 'comparison.md'), markdown);
+  }
+  if (opts.summary && process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, markdown);
+  console.log(`
+${markdown}`);
+  process.exitCode = evaluation.results.every(r => r.passRate >= opts.minPassRate) ? 0 : 1;
 }
 
 main().catch((error) => { console.error(`PlumbCheck: ${error.message}`); process.exitCode = 2; });

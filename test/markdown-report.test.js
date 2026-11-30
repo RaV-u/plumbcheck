@@ -53,7 +53,30 @@ test('the GitHub Action definition runs the bundled CLI and exposes outputs', as
   assert.match(action, /using: composite/);
   assert.match(action, /node "\$GITHUB_ACTION_PATH\/bin\/plumbcheck\.js"/);
   for (const name of ['contract', 'agent', 'out', 'summary', 'fail-on-regression', 'passed', 'exit-code']) assert.match(action, new RegExp(`\\n  ${name}:`));
-  // Inputs reach the shell through env, never by direct interpolation into the script.
-  const script = action.split('run: |')[2];
-  assert.doesNotMatch(script.split('- name: Upload evidence')[0], /\$\{\{\s*inputs\./);
+  // Every shell script, block or one-line: inputs must arrive through env, never interpolated.
+  const scripts = [...action.replace(/\r/g, '').matchAll(/run: \|\n((?: {8}.*\n?)+)|run: (.+)/g)].map(m => m[1] ?? m[2]);
+  assert.ok(scripts.length >= 4);
+  for (const script of scripts) assert.doesNotMatch(script, /\$\{\{\s*inputs\./);
+});
+
+test('the Action comment script creates one comment, then updates it in place', async () => {
+  const { upsertComment, marker } = await import('../scripts/action-comment.mjs');
+  const comments = [];
+  const calls = [];
+  const fakeFetch = async (url, options = {}) => {
+    calls.push(`${options.method ?? 'GET'} ${url.replace('https://api.github.com', '')}`);
+    if (!options.method) return { ok: true, status: 200, json: async () => comments.map(c => ({ ...c })) };
+    const body = JSON.parse(options.body).body;
+    if (options.method === 'POST') comments.push({ id: comments.length + 1, body });
+    else comments.find(c => url.endsWith(`/comments/${c.id}`)).body = body;
+    return { ok: true, status: 201 };
+  };
+  const first = await upsertComment({ token: 't', repo: 'o/r', number: 5, body: 'run 1', key: 'agent tests', fetch: fakeFetch });
+  const second = await upsertComment({ token: 't', repo: 'o/r', number: 5, body: 'run 2', key: 'agent tests', fetch: fakeFetch });
+  assert.deepEqual([first.updated, second.updated], [false, true]);
+  assert.equal(comments.length, 1);
+  assert.equal(comments[0].body, `${marker('agent tests')}\nrun 2`);
+  assert.ok(calls.includes('PATCH /repos/o/r/issues/comments/1'));
+  const forbidden = await upsertComment({ token: 't', repo: 'o/r', number: 5, body: 'x', fetch: async () => ({ ok: false, status: 403 }) });
+  assert.deepEqual(forbidden, { ok: false, status: 403 });
 });

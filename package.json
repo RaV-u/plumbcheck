@@ -45,6 +45,7 @@
     "docs/MCP.md",
     "docs/TYPESCRIPT.md",
     "docs/AGENT_TESTING.md",
+    "docs/RECORD_ATTACK_EVAL.md",
     "docs/ASSISTANT_INTEGRATION.md",
     "docs/WORKBENCH.md",
     "docs/WINDOWS_APP.md",
@@ -81,7 +82,9 @@
     "check:calendar": "node bin/plumbcheck.js run examples/calendar-booking/agent-contract.json --agent examples/calendar-booking/booking-agent.js --out reports/calendar-agent",
     "demo:calendar": "node bin/plumbcheck.js run examples/calendar-booking/agent-contract.json --agent examples/calendar-booking/regressed-agent.js --out reports/regressed-calendar-agent",
     "test:probe": "node scripts/probe-model.mjs",
-    "triage": "node scripts/triage.mjs"
+    "triage": "node scripts/triage.mjs",
+    "record:example": "node bin/plumbcheck.js record --agent examples/customer-support/support-agent.js --tools examples/customer-support/sandbox-tools.js --input-json \"{\\\"orderId\\\":\\\"ORD-1042\\\",\\\"sendUpdate\\\":true}\" --out reports/recorded/contract.json",
+    "attack:example": "node bin/plumbcheck.js attack examples/customer-support/agent-contract.json --out reports/attack/contract.json && node bin/plumbcheck.js run reports/attack/contract.json --agent examples/customer-support/support-agent.js --out reports/attack"
   },
   "keywords": [
     "ai",
