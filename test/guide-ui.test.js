@@ -90,6 +90,8 @@ test('guide search filters sections and reports when nothing matches', async t =
 test('the guided first test walks the builder and "Show me" fills real fields', async t => {
   const { $, doc, dom } = await studioPage(t);
   const guide = dom.window.plumbcheckGuide;
+  // The Workspace tab appears once the authorised workspace has loaded.
+  await until(() => !doc.querySelector('nav [data-view="workspace"]').hidden);
   assert.equal([...guide.tours].sort().join(','), 'app,builder,results');
   guide.startTour('builder');
   const pop = () => doc.querySelector('.tour-pop');

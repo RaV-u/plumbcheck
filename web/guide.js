@@ -311,7 +311,12 @@ export function startGuide() {
     const steps = tour.steps;
     let i = index, el = null;
     while (i >= 0 && i < steps.length) { el = resolve(steps[i]); if (el) break; i += direction; }
-    if (!el) { endTour(direction > 0); return; }
+    if (!el) {
+      const empty = tour.index === undefined;
+      endTour(direction > 0 && !empty);
+      if (empty) { const note = $('announcement'); if (note) note.textContent = 'This tour needs the Workspace, which is still loading or is not available here. Try again in a moment.'; }
+      return;
+    }
     tour.index = i; tour.el = el;
     const step = steps[i];
     if (el !== 'center') el.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -341,7 +346,7 @@ export function startGuide() {
     if (!tours[name]) return;
     if (tour) endTour(false);
     previousFocus = doc.activeElement;
-    tour = { name, label: labels[name], steps: tours[name], index: 0, el: null };
+    tour = { name, label: labels[name], steps: tours[name], index: undefined, el: null };
     $('welcome') && ($('welcome').hidden = true);
     store.set('plumbcheck-welcomed', '1');
     show(0, 1);
