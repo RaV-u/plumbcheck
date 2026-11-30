@@ -80,7 +80,8 @@
     "demo:agent": "node bin/plumbcheck.js run examples/customer-support/agent-contract.json --agent examples/customer-support/regressed-agent.js --out reports/regressed-agent",
     "check:calendar": "node bin/plumbcheck.js run examples/calendar-booking/agent-contract.json --agent examples/calendar-booking/booking-agent.js --out reports/calendar-agent",
     "demo:calendar": "node bin/plumbcheck.js run examples/calendar-booking/agent-contract.json --agent examples/calendar-booking/regressed-agent.js --out reports/regressed-calendar-agent",
-    "test:probe": "node scripts/probe-model.mjs"
+    "test:probe": "node scripts/probe-model.mjs",
+    "triage": "node scripts/triage.mjs"
   },
   "keywords": [
     "ai",
@@ -101,6 +102,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "ajv": "8.20.0",
     "esbuild": "0.28.2",
     "jsdom": "31.0.1"
