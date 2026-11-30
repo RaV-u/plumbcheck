@@ -126,3 +126,9 @@ jobs:
       # Electron is a devDependency here but ships inside the Windows app, so audit everything.
       - name: Electron runtime and desktop build tooling
         run: npm audit --prefix desktop --audit-level=high
+      # Release and PyPI workflows only run on tags, so a YAML error there would surface only
+      # at release time. Parse every workflow (and the Action) on every push instead.
+      - name: Workflow files parse
+        run: |
+          python3 -m pip install --quiet pyyaml==6.0.4
+          python3 -c "import sys, yaml; [yaml.safe_load(open(f, encoding='utf-8')) or sys.exit(f + ' is empty') for f in sys.argv[1:]]; print(len(sys.argv) - 1, 'files parse')" .github/workflows/*.yml action.yml
