@@ -1,0 +1,15 @@
+title: "[Show] "
+body:
+  - type: markdown
+    attributes:
+      value: Built something with PlumbCheck, or caught a nasty agent regression? Share it, and it may be featured in the README.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you build or catch?
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link (repo, post or video)
