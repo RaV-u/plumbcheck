@@ -46,12 +46,12 @@ jobs:
   plumbcheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # Pin a release tag or commit SHA for reproducible builds.
-      - uses: stepan4002/plumbcheck@main
+      # @v1 follows 1.x releases. Pin a version tag (@v1.2.0) or a commit SHA for fully reproducible builds.
+      - uses: stepan4002/plumbcheck@v1
         with:
           contract: ${contractPath}
           # agent: path/to/your-agent.js   # optional: replay your real agent code

@@ -2,6 +2,8 @@
 
 Thanks for helping make automations easier to test.
 
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 Use Node.js 22 or later and run `npm ci` first. Run `npm test`, `npm run check`, `npm run check:agent`, and `npm run example:sdk`. Open the private launch link printed by `npm start` to verify saved workspaces. Keep that link and `bridge.json` private. `npm run demo` and `npm run demo:agent` deliberately exit with 1; those are demonstrated regressions, not a broken installation.
 
 Keep changes focused. Include the problem, a small reproduction, the changed behavior, and relevant validation. Use synthetic fixtures. Do not submit API keys, personal data, company traces, or recordings you lack permission to share.
