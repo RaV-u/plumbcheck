@@ -209,7 +209,7 @@ jobs:
             [ "$PRERELEASE" = true ] && flags+=(--prerelease)
             gh release create "v$VERSION" "${flags[@]}" release/*
           fi
-      - name: Move the major tag (v1) that `uses: stepan4002/plumbcheck@v1` resolves to
+      - name: "Move the major tag (v1) used by stepan4002/plumbcheck@v1"
         if: env.PRERELEASE == 'false' && github.event_name == 'push'
         run: |
           major="v${VERSION%%.*}"
