@@ -4,6 +4,10 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+A feature release: record real runs into contracts, attack them with prompt injections, compare models, plug in your agent framework, gate pull requests with a GitHub Action, and try it all in the browser. Also a redesigned Studio with an in-app guide and live tours. Everything is additive; 1.0 contracts, reports and APIs work unchanged. Windows binaries are still unsigned while the SignPath Foundation application is pending; verify downloads against `SHA256SUMS.txt`.
+
 ### Added
 - **Browser playground** at https://stepan4002.github.io/plumbcheck/playground/: the real Studio and engine bundled into one page, so anyone can edit a contract and run it with nothing installed and nothing uploaded. The Pages site (landing page, sample report, schema, playground) is now built from `main` by `.github/workflows/pages.yml` (`npm run site:build`).
 - **Framework adapters**: `replayTools(tools, client)` routes Vercel AI SDK, OpenAI Agents SDK, LangChain.js/LangGraph.js, Mastra and LlamaIndex.TS tools through replay (and `toolsAsClient(tools)` records them); `plumbcheck_frameworks.replay_tools` does the same in Python for LangChain/LangGraph, OpenAI Agents SDK, Pydantic AI, smolagents and LlamaIndex. Each is verified in CI inside the real framework (`npm run test:frameworks`, `compat/python`). See `docs/FRAMEWORKS.md`.
@@ -119,7 +123,8 @@ First tagged release. Preview: not production-ready; see [release gates](release
 - Hosted agents (n8n, Zapier, OpenAI Assistants) and remote MCP are not supported yet.
 - The Windows installer is unsigned; the Android APK is debug-signed.
 
-[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.1.0
 [1.0.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.1
 [1.0.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.0
 [1.0.0-rc.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.0-rc.1
