@@ -87,6 +87,15 @@ test('eval repeats real model runs, computes pass rates per case and compares mo
   const md = comparisonMarkdown(evaluation);
   assert.match(md, /\| Read order \| ⚠️ 50% <sub>.*FORBIDDEN_CALL.*<\/sub> \| ✅ 100% \|/);
   assert.match(md, /\*\*Overall\*\* \| \*\*50%\*\* \| \*\*100%\*\*/);
+  assert.match(flakyResult.cases[0].examples.FORBIDDEN_CALL, /orders\.delete/, 'a failure message is kept per code');
+});
+
+test('eval limits are per case: the run deadline and token budget scale with the number of cases', async () => {
+  const suite = { version: 1, name: 'Three', policies: { allow: ['a'] }, cases: ['One', 'Two', 'Three'].map(name => ({ name, fixtures: [] })) };
+  const seen = [];
+  const runModel = async ({ limits }) => { seen.push(limits); return { cases: suite.cases.map(c => ({ name: c.name, passed: true, failures: [] })) }; };
+  await evaluateModels({ suite, task: 't', models: [{ label: 'm', connection: { provider: 'ollama' } }], repeat: 1, limits: { timeoutMs: 1000, maxSteps: 4, maxOutputTokens: 50, maxTotalOutputTokens: 200 }, runModel });
+  assert.deepEqual(seen[0], { timeoutMs: 3000, maxSteps: 4, maxOutputTokens: 50, maxTotalOutputTokens: 600 });
 });
 
 test('model specs are parsed safely and the eval CLI validates its input', () => {
@@ -97,6 +106,7 @@ test('model specs are parsed safely and the eval CLI validates its input', () =>
   const cli = (...args) => spawnSync(process.execPath, ['bin/plumbcheck.js', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, OPENAI_API_KEY: '' } });
   assert.equal(cli('eval', 'examples/customer-support/agent-contract.json').status, 2);
   assert.match(cli('eval', 'examples/customer-support/agent-contract.json', '--model', 'openai:gpt-5').stderr, /OPENAI_API_KEY/);
+  assert.match(cli('eval', 'examples/customer-support/agent-contract.json', '--model', 'ollama:x', '--timeout', '2').stderr, /seconds per case/);
   const attack = cli('attack', 'examples/customer-support/safe.json', '--out', join(tmpdir(), `plumbcheck-attack-${process.pid}.json`));
   assert.equal(attack.status, 0, attack.stderr);
   assert.match(attack.stdout, /attack variant/);

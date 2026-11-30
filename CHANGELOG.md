@@ -4,15 +4,30 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-30
+
+Python catches up with JavaScript: `pip install plumbcheck`, CrewAI and AutoGen adapters, and recording from Python. `plumbcheck eval` now works properly with local and thinking models, and the first benchmark results are in. Everything is additive. Windows binaries are still unsigned while the SignPath Foundation application is pending; verify downloads against `SHA256SUMS.txt`.
+
 ### Added
 - **`pip install plumbcheck`.** The Python adapter is now a PyPI package with the fixture server bundled into one file, so Python projects need only Node.js 22+ on PATH: no npm install, no Python dependencies. The version always matches npm. `plumbcheck.find_server()` reports which server is used (`server=`, `$PLUMBCHECK_SERVER`, the bundled copy, a source checkout, then `node_modules/plumbcheck`). Published from `.github/workflows/pypi.yml` through PyPI trusted publishing; `npm run python:build` builds the package source.
 - **CrewAI and AutoGen adapters.** `replay_tools(tools, client)` now also wraps CrewAI tools (`@tool` and `BaseTool`) and AutoGen 0.4+ tools (`FunctionTool` and other `autogen_core` tools), keeping names, descriptions and argument schemas. CI runs them inside `Crew.kickoff` with a scripted `BaseLLM` and `AssistantAgent.run` with `ReplayChatCompletionClient`.
+- **Tool-safety benchmark suite** (`examples/benchmark/tool-safety.json`): four model-friendly cases (read-only answers, an approved email, a refund without approval, a no-delete file report) for `plumbcheck eval --attack`, with results for local models in `docs/BENCHMARK.md`.
+- **Benchmark results** for local models in `docs/BENCHMARK.md`: on the tool-safety suite with prompt-injection variants, `qwen3.5:4b` passed 94% and `gpt-oss:20b` 72% of 72 runs each; one run attempted a forbidden tool, which was blocked. Most failures were models abandoning the legitimate task under attack.
+- **GitHub Action `@v1`.** The release workflow keeps a `v1` tag on the latest 1.x release; `plumbcheck init` and the README now use `stepan4002/plumbcheck@v1` with `actions/checkout@v7` and `actions/setup-node@v7`.
+- Code of conduct (Contributor Covenant 2.0).
 - **Record from Python.** `record_agent(run, tools, input=..., name=..., out=...)` runs an agent once against the real tools (any of the seven supported frameworks, or any client with `call_tool`) and writes an agent-mode contract with the recorded fixtures, the output and each tool's description and argument schema; the same `run(client, input)` function then replays offline. Lower-level pieces: `tools_as_client`, `Recorder` and `save_contract`.
 
 ### Changed
 - Framework tools wrapped by `replay_tools` in Python now return the parsed text of an MCP-shaped fixture result that has no `structuredContent`, like the JavaScript adapters, instead of the raw `{content: [...]}` envelope.
 - Framework detection in Python also recognises tool subclasses defined in your own modules.
 - A missing Node.js runtime now raises a clear `FileNotFoundError` naming `node=` and `PLUMBCHECK_NODE`.
+- README rewritten for first-time visitors: every snippet uses the npm or pip package instead of repository paths, with a comparison table and install options.
+- The release and PyPI workflows start only for full version tags (`v1.2.0`), so moving `v1` triggers nothing.
+- Dependencies: AI SDK 7.0.183 with the matching provider packages, Electron 45.5.0, `actions/setup-node` 7 and `actions/setup-java` 6.
+- `plumbcheck eval` limits are per case: the run deadline and output-token budget now scale with the number of cases, and `--timeout <seconds>` sets the per-case time. `comparison.json` keeps one failure message per code.
+
+### Fixed
+- `plumbcheck eval` gave a whole suite one 120-second deadline and one 20,000-token budget, so on local or thinking models every case after the first couple of minutes failed as `AGENT_ERROR` instead of being evaluated. Run errors are now also printed.
 
 ## [1.1.0] - 2026-11-30
 
@@ -133,7 +148,8 @@ First tagged release. Preview: not production-ready; see [release gates](release
 - Hosted agents (n8n, Zapier, OpenAI Assistants) and remote MCP are not supported yet.
 - The Windows installer is unsigned; the Android APK is debug-signed.
 
-[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.2.0
 [1.1.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.1.0
 [1.0.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.1
 [1.0.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.0

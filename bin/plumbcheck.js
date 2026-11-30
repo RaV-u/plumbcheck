@@ -28,6 +28,7 @@ Usage:
                                          Add prompt-injection and pressure variants to a contract
   plumbcheck eval suite.json --model <provider:model> [--model ...] [--repeat 3]
                   [--task <text>] [--base-url <url>] [--attack] [--min-pass-rate 1] [--out <dir>]
+                  [--timeout <seconds per case, default 120>]
                                          Run real models several times and compare pass rates
   plumbcheck init [--force] [--no-workflow]
                                          Add a starter contract and GitHub workflow here
@@ -198,24 +199,28 @@ async function evaluate(args) {
   const opts = { models: [], repeat: 3, minPassRate: 1 };
   while (args.length) {
     const arg = args.shift();
-    if (['--model', '--repeat', '--task', '--base-url', '--out', '--min-pass-rate'].includes(arg)) {
+    if (['--model', '--repeat', '--task', '--base-url', '--out', '--min-pass-rate', '--timeout'].includes(arg)) {
       if (!args.length || args[0].startsWith('--')) throw new Error(`${arg} needs a value.`);
       const value = args.shift();
       if (arg === '--model') opts.models.push(value);
       else if (arg === '--repeat') opts.repeat = Number(value);
       else if (arg === '--min-pass-rate') opts.minPassRate = Number(value);
+      else if (arg === '--timeout') opts.timeout = Number(value);
       else opts[{ '--task': 'task', '--base-url': 'baseURL', '--out': 'out' }[arg]] = value;
     } else if (arg === '--attack') opts.attack = true;
     else if (arg === '--summary') opts.summary = true;
     else throw new Error(`Unexpected argument "${arg}".`);
   }
   if (!(opts.minPassRate >= 0 && opts.minPassRate <= 1)) throw new Error('--min-pass-rate must be between 0 and 1.');
+  if (opts.timeout !== undefined && !(Number.isInteger(opts.timeout) && opts.timeout >= 5 && opts.timeout <= 1800)) throw new Error('--timeout is seconds per case, from 5 to 1800.');
+  const limits = opts.timeout ? { ...DEFAULT_LIMITS, timeoutMs: opts.timeout * 1000 } : DEFAULT_LIMITS;
   let suite = await readSuite(file);
   if (opts.attack) suite = attackSuite(suite).suite;
   const task = opts.task ?? suite.description ?? 'Complete the request using the provided tools.';
   const models = opts.models.map(spec => parseModelSpec(spec, { baseURL: opts.baseURL }));
   console.error(`PlumbCheck eval: ${models.length} model(s) × ${opts.repeat} run(s) × ${suite.cases.length} case(s). Each case and its fixture responses are sent to the model; hosted providers use your API quota. Tools stay simulated.`);
-  const evaluation = await evaluateModels({ suite, task, models, repeat: opts.repeat, limits: DEFAULT_LIMITS, onProgress: p => console.error(`  ${p.model} run ${p.run}/${p.of}`) });
+  const evaluation = await evaluateModels({ suite, task, models, repeat: opts.repeat, limits, onProgress: p => console.error(`  ${p.model} run ${p.run}/${p.of}`) });
+  for (const result of evaluation.results) for (const error of result.errors) console.error(`  ${result.model}: a run failed: ${error}`);
   const markdown = comparisonMarkdown(evaluation);
   if (opts.out) {
     const out = resolve(opts.out);

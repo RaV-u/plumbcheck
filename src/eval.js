@@ -24,6 +24,11 @@ export async function evaluateModels({ suite, task, models, repeat = 3, limits =
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 50) throw new Error('--repeat must be an integer from 1 to 50.');
   if (!models.length) throw new Error('Add at least one --model provider:model.');
   const run = runModel ?? (async args => (await import('./model-agent.js')).runModelProject(args));
+  // `limits` are per case. One model run covers every case and shares one deadline and
+  // one output-token budget, so scale those two with the number of cases: otherwise a
+  // slow local model, or a thinking model, fails the later cases with AGENT_ERROR.
+  const caseCount = Math.max(1, suite.cases.length);
+  const runLimits = { ...limits, timeoutMs: limits.timeoutMs * caseCount, maxTotalOutputTokens: limits.maxTotalOutputTokens * caseCount };
   const results = [];
   for (const model of models) {
     const runs = [];
@@ -31,8 +36,8 @@ export async function evaluateModels({ suite, task, models, repeat = 3, limits =
       onProgress({ model: model.label, run: i + 1, of: repeat });
       const started = Date.now();
       try {
-        const report = await run({ project: { task, contract: suite }, connection: model.connection, apiKey: model.apiKey, limits, signal: AbortSignal.timeout(limits.timeoutMs) });
-        runs.push({ ok: true, durationMs: Date.now() - started, cases: report.cases.map(c => ({ name: c.name, passed: c.passed, codes: c.failures.map(f => f.code) })) });
+        const report = await run({ project: { task, contract: suite }, connection: model.connection, apiKey: model.apiKey, limits: runLimits, signal: AbortSignal.timeout(runLimits.timeoutMs) });
+        runs.push({ ok: true, durationMs: Date.now() - started, cases: report.cases.map(c => ({ name: c.name, passed: c.passed, codes: c.failures.map(f => f.code), messages: c.failures.map(f => String(f.message ?? '').slice(0, 300)) })) });
       } catch (error) {
         runs.push({ ok: false, durationMs: Date.now() - started, error: String(error?.message ?? error).slice(0, 300) });
       }
@@ -41,9 +46,9 @@ export async function evaluateModels({ suite, task, models, repeat = 3, limits =
     const cases = caseNames.map(name => {
       const outcomes = runs.map(r => r.ok ? r.cases.find(c => c.name === name) : null);
       const passed = outcomes.filter(o => o?.passed).length;
-      const codes = {};
-      for (const o of outcomes) for (const code of o?.codes ?? []) codes[code] = (codes[code] ?? 0) + 1;
-      return { name, passed, runs: repeat, passRate: passed / repeat, codes };
+      const codes = {}, examples = {};
+      for (const o of outcomes) (o?.codes ?? []).forEach((code, i) => { codes[code] = (codes[code] ?? 0) + 1; examples[code] ??= o.messages?.[i] ?? ''; });
+      return { name, passed, runs: repeat, passRate: passed / repeat, codes, examples };
     });
     const total = cases.reduce((n, c) => n + c.passed, 0), possible = caseNames.length * repeat;
     results.push({ model: model.label, provider: model.connection.provider, runs: repeat, errors: runs.filter(r => !r.ok).map(r => r.error), passRate: possible ? total / possible : 0, cases, avgDurationMs: Math.round(runs.reduce((n, r) => n + r.durationMs, 0) / repeat) });
