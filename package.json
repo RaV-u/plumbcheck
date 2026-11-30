@@ -39,12 +39,14 @@
     "examples",
     "schema",
     "adapters/python/plumbcheck.py",
+    "adapters/python/plumbcheck_frameworks.py",
     "adapters/python/README.md",
     "docs/CONTRACTS.md",
     "docs/CONNECT_YOUR_AGENT.md",
     "docs/MCP.md",
     "docs/TYPESCRIPT.md",
     "docs/AGENT_TESTING.md",
+    "docs/FRAMEWORKS.md",
     "docs/RECORD_ATTACK_EVAL.md",
     "docs/ASSISTANT_INTEGRATION.md",
     "docs/WORKBENCH.md",
@@ -84,7 +86,8 @@
     "test:probe": "node scripts/probe-model.mjs",
     "triage": "node scripts/triage.mjs",
     "record:example": "node bin/plumbcheck.js record --agent examples/customer-support/support-agent.js --tools examples/customer-support/sandbox-tools.js --input-json \"{\\\"orderId\\\":\\\"ORD-1042\\\",\\\"sendUpdate\\\":true}\" --out reports/recorded/contract.json",
-    "attack:example": "node bin/plumbcheck.js attack examples/customer-support/agent-contract.json --out reports/attack/contract.json && node bin/plumbcheck.js run reports/attack/contract.json --agent examples/customer-support/support-agent.js --out reports/attack"
+    "attack:example": "node bin/plumbcheck.js attack examples/customer-support/agent-contract.json --out reports/attack/contract.json && node bin/plumbcheck.js run reports/attack/contract.json --agent examples/customer-support/support-agent.js --out reports/attack",
+    "test:frameworks": "npm --prefix compat/frameworks test"
   },
   "keywords": [
     "ai",

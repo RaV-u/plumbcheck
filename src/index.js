@@ -7,3 +7,4 @@ export { toHtml, toJUnit, toMarkdown } from './report.js';
 export { explain, EXPLANATIONS } from './explain.js';
 export { recordAgent, recordingToContract } from './record.js';
 export { attackSuite, attackTargets, ATTACKS } from './attack.js';
+export { replayTools, toolsAsClient, toolResultValue, detectFramework } from './adapters.js';

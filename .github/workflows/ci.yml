@@ -41,6 +41,30 @@ jobs:
           path: reports/
           if-no-files-found: ignore
 
+  frameworks:
+    # Framework adapters, exercised inside the real JS and Python agent frameworks.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix compat/frameworks --ignore-scripts --no-audit --no-fund
+      - name: JavaScript frameworks (AI SDK, OpenAI Agents, LangChain/LangGraph, Mastra, LlamaIndex)
+        run: npm run test:frameworks
+      - run: pip install -r compat/python/requirements.txt
+      - name: Python frameworks (LangChain/LangGraph, OpenAI Agents, Pydantic AI, smolagents, LlamaIndex)
+        env:
+          PYTHONWARNINGS: ignore
+          PYDANTIC_AI_NO_BANNER: '1'
+          OPENAI_AGENTS_DISABLE_TRACING: '1'
+        run: python compat/python/check_frameworks.py
+
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
