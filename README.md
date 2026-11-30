@@ -17,9 +17,8 @@ Local regression tests for what your AI agent *does*: catch a wrong tool argumen
 **From npm (Node.js 22+):**
 
 ```sh
-npx plumbcheck demo                 # see a failing run and its evidence
-npx plumbcheck init                 # add a starter contract + GitHub workflow to your repo
-npm install --save-dev plumbcheck   # then: npx plumbcheck run plumbcheck/agent-contract.json
+npx plumbcheck demo
+npm install --save-dev plumbcheck   # then: npx plumbcheck run suite.json
 ```
 
 **From source:**
