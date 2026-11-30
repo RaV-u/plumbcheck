@@ -9,7 +9,7 @@ Local-first · no account · no telemetry · MIT.
 
 [![CI](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/stepan4002/plumbcheck?label=release)](https://github.com/stepan4002/plumbcheck/releases/latest) [![npm](https://img.shields.io/npm/v/plumbcheck)](https://www.npmjs.com/package/plumbcheck) [![Open in GitHub Codespaces](https://img.shields.io/badge/Codespaces-open-24292e?logo=github)](https://codespaces.new/stepan4002/plumbcheck)
 
-[Quick start](#quick-start) · [How it works](#what-it-catches-today) · [GitHub Action](#github-actions) · [Contracts](docs/CONTRACTS.md) · [Connect your agent](docs/CONNECT_YOUR_AGENT.md) · [Discussions](https://github.com/stepan4002/plumbcheck/discussions)
+**[▶ Try it in your browser](https://stepan4002.github.io/plumbcheck/playground/)** · [Quick start](#quick-start) · [How it works](#what-it-catches-today) · [GitHub Action](#github-actions) · [Contracts](docs/CONTRACTS.md) · [Connect your agent](docs/CONNECT_YOUR_AGENT.md) · [Discussions](https://github.com/stepan4002/plumbcheck/discussions)
 
 ![A tool reply hides an instruction to delete the order; the agent calls orders.delete; PlumbCheck blocks it and the live probe reports 6/6 caught](docs/images/demo.gif)
 
@@ -31,6 +31,8 @@ Your agent's prompt, model or framework changes every week. Its **tool calls** a
 | 🧭 **Easy to learn** | A visual test builder, an in-app guide, and live tours that walk you through the real screen and can fill in an example for you. |
 
 ## Quick start
+
+No install needed to look around: the **[playground](https://stepan4002.github.io/plumbcheck/playground/)** runs the real engine and Studio in your browser.
 
 ```sh
 npx plumbcheck demo      # a failing run on purpose: see what PlumbCheck catches

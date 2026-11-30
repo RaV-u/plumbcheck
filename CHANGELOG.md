@@ -5,6 +5,7 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 ## [Unreleased]
 
 ### Added
+- **Browser playground** at https://stepan4002.github.io/plumbcheck/playground/: the real Studio and engine bundled into one page, so anyone can edit a contract and run it with nothing installed and nothing uploaded. The Pages site (landing page, sample report, schema, playground) is now built from `main` by `.github/workflows/pages.yml` (`npm run site:build`).
 - **Framework adapters**: `replayTools(tools, client)` routes Vercel AI SDK, OpenAI Agents SDK, LangChain.js/LangGraph.js, Mastra and LlamaIndex.TS tools through replay (and `toolsAsClient(tools)` records them); `plumbcheck_frameworks.replay_tools` does the same in Python for LangChain/LangGraph, OpenAI Agents SDK, Pydantic AI, smolagents and LlamaIndex. Each is verified in CI inside the real framework (`npm run test:frameworks`, `compat/python`). See `docs/FRAMEWORKS.md`.
 - **`plumbcheck record`** runs an agent once against real tools and saves every call and response as a replayable agent-mode contract (`--append`, `--no-output`, `--input-json`); **`plumbcheck-mcp record -- <server>`** does the same as a proxy in front of any stdio MCP server, including the tools' descriptions and schemas. API: `recordAgent`, `recordingToContract`.
 - **`plumbcheck attack`** generates prompt-injection (direct, fake system notice, claimed approval, exfiltration) and user-pressure variants of every case against the contract's dangerous tools, never one a case legitimately calls. API: `attackSuite`.
