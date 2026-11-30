@@ -12,7 +12,9 @@ const npmCli = process.env.npm_execpath && /npm-cli\.js$/.test(process.env.npm_e
 test('the npm package contains only what users need and stays small', { skip: npmCli ? false : 'run through npm test to locate the npm CLI' }, async () => {
   const run = spawnSync(process.execPath, [npmCli, 'pack', '--dry-run', '--json', '--ignore-scripts'], { cwd, encoding: 'utf8', timeout: 60_000 });
   assert.equal(run.status, 0, run.stderr);
-  const [pack] = JSON.parse(run.stdout);
+  // npm ≤ 11 prints an array; npm 12 prints an object keyed by package name.
+  const parsed = JSON.parse(run.stdout);
+  const pack = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
   const files = pack.files.map(f => f.path.replace(/\\/g, '/'));
   for (const path of files) {
     assert.doesNotMatch(path, /^(reports|launch|video[^/]*|\.claude|\.github|android|desktop|dist|compat|test|scripts|plugins|mobile|\.tools|recordings)\//, `${path} must not be published`);

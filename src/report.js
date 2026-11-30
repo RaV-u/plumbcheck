@@ -5,6 +5,7 @@ import { createContractValidator } from './contract.js';
 import { createDiffTools } from './diff.js';
 import { startWorkbench } from '../web/workbench.js';
 import { startWorkspaceUI } from '../web/workspace.js';
+import { startGuide } from '../web/guide.js';
 import { createScenarioTools } from './scenario-builder.js';
 import { mountScenarioBuilder } from '../web/scenario-builder.js';
 import { version } from './version.js';
@@ -22,7 +23,7 @@ export async function toHtml(report) {
   // JSON lives in a non-executable script element. Escape < to prevent closing it.
   const payload = JSON.stringify(redact(report)).replace(/</g, '\\u003c');
   const helpers = `(${createArtifactTools.toString()})(${redact.toString()}, (${createContractValidator.toString()})())`;
-  const bindings = { REPORT: payload, ARTIFACT_TOOLS: helpers, DIFF_TOOLS: `(${createDiffTools.toString()})(${redact.toString()})`, SCENARIO_TOOLS: `(${createScenarioTools.toString()})(${createContractValidator.toString()}())`, SCENARIO_BUILDER: `(${mountScenarioBuilder.toString()})`, WORKBENCH: `(${startWorkbench.toString()})`, WORKSPACE: `(${startWorkspaceUI.toString()})`, VERSION: escapeHtml(version) };
+  const bindings = { REPORT: payload, ARTIFACT_TOOLS: helpers, DIFF_TOOLS: `(${createDiffTools.toString()})(${redact.toString()})`, SCENARIO_TOOLS: `(${createScenarioTools.toString()})(${createContractValidator.toString()}())`, SCENARIO_BUILDER: `(${mountScenarioBuilder.toString()})`, WORKBENCH: `(${startWorkbench.toString()})`, WORKSPACE: `(${startWorkspaceUI.toString()})`, GUIDE: `(${startGuide.toString()})`, VERSION: escapeHtml(version) };
   // One pass: marker-like strings inside report data must never be reprocessed.
-  return template.replace(/\/\*__(REPORT|ARTIFACT_TOOLS|DIFF_TOOLS|SCENARIO_TOOLS|SCENARIO_BUILDER|WORKBENCH|WORKSPACE|VERSION)__\*\/null/g, (_match, key) => bindings[key]);
+  return template.replace(/\/\*__(REPORT|ARTIFACT_TOOLS|DIFF_TOOLS|SCENARIO_TOOLS|SCENARIO_BUILDER|WORKBENCH|WORKSPACE|GUIDE|VERSION)__\*\/null/g, (_match, key) => bindings[key]);
 }
