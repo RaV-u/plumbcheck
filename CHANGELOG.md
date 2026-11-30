@@ -4,6 +4,16 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+### Added
+- **`pip install plumbcheck`.** The Python adapter is now a PyPI package with the fixture server bundled into one file, so Python projects need only Node.js 22+ on PATH: no npm install, no Python dependencies. The version always matches npm. `plumbcheck.find_server()` reports which server is used (`server=`, `$PLUMBCHECK_SERVER`, the bundled copy, a source checkout, then `node_modules/plumbcheck`). Published from `.github/workflows/pypi.yml` through PyPI trusted publishing; `npm run python:build` builds the package source.
+- **CrewAI and AutoGen adapters.** `replay_tools(tools, client)` now also wraps CrewAI tools (`@tool` and `BaseTool`) and AutoGen 0.4+ tools (`FunctionTool` and other `autogen_core` tools), keeping names, descriptions and argument schemas. CI runs them inside `Crew.kickoff` with a scripted `BaseLLM` and `AssistantAgent.run` with `ReplayChatCompletionClient`.
+- **Record from Python.** `record_agent(run, tools, input=..., name=..., out=...)` runs an agent once against the real tools (any of the seven supported frameworks, or any client with `call_tool`) and writes an agent-mode contract with the recorded fixtures, the output and each tool's description and argument schema; the same `run(client, input)` function then replays offline. Lower-level pieces: `tools_as_client`, `Recorder` and `save_contract`.
+
+### Changed
+- Framework tools wrapped by `replay_tools` in Python now return the parsed text of an MCP-shaped fixture result that has no `structuredContent`, like the JavaScript adapters, instead of the raw `{content: [...]}` envelope.
+- Framework detection in Python also recognises tool subclasses defined in your own modules.
+- A missing Node.js runtime now raises a clear `FileNotFoundError` naming `node=` and `PLUMBCHECK_NODE`.
+
 ## [1.1.0] - 2026-11-30
 
 A feature release: record real runs into contracts, attack them with prompt injections, compare models, plug in your agent framework, gate pull requests with a GitHub Action, and try it all in the browser. Also a redesigned Studio with an in-app guide and live tours. Everything is additive; 1.0 contracts, reports and APIs work unchanged. Windows binaries are still unsigned while the SignPath Foundation application is pending; verify downloads against `SHA256SUMS.txt`.

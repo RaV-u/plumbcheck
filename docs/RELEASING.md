@@ -1,6 +1,6 @@
 # Releasing
 
-Releases are cut from `stepan4002/plumbcheck` by [the release workflow](../.github/workflows/release.yml): a `v*` tag builds and tests everything, signs the Windows files when SignPath is enabled, drafts a GitHub release with the installer, portable ZIP, checksums, SBOM and the experimental Android APK, and publishes the npm package with provenance. A maintainer reviews and publishes the draft. Record every release in `CHANGELOG.md`.
+Releases are cut from `stepan4002/plumbcheck` by [the release workflow](../.github/workflows/release.yml): a `v*` tag builds and tests everything, signs the Windows files when SignPath is enabled, drafts a GitHub release with the installer, portable ZIP, checksums, SBOM and the experimental Android APK, and publishes the npm package with provenance and the `plumbcheck` Python package to PyPI with attestations. A maintainer reviews and publishes the draft. Record every release in `CHANGELOG.md`.
 
 ## Cutting a release
 
@@ -12,11 +12,13 @@ Releases are cut from `stepan4002/plumbcheck` by [the release workflow](../.gith
 6. **Signing** (when `vars.SIGNPATH_ENABLED` is `true`): approve **two** requests in SignPath, first the app (`PlumbCheck.exe`), then the installer that the workflow rebuilds around the signed app. Each waits up to an hour. A stable release without signed files fails; a pre-release may be unsigned.
 7. The workflow computes `SHA256SUMS.txt` over the final files and **drafts** the GitHub release (marked pre-release when the version contains `-`). Review the draft and publish it. Re-running the workflow for the same tag replaces the files of a release that is still a draft; once a release is published its files are never replaced, so cut a new version instead.
 8. **npm** (when `vars.NPM_TRUSTED_PUBLISHING` is `true`): the `npm` job publishes with provenance through OIDC, using `--tag next` for pre-releases. It skips a version that is already on npm, so re-runs are safe.
+9. **PyPI** (when `vars.PYPI_TRUSTED_PUBLISHING` is `true`): [`pypi.yml`](../.github/workflows/pypi.yml), triggered by the same tag, runs `npm run python:build` (the adapter plus the fixture server bundled into one file), builds the sdist and wheel, installs the wheel into a clean venv and replays a contract, then publishes through OIDC trusted publishing. It skips a version that is already on PyPI. The Python version always equals the npm version.
 
 ### One-time setup
 
 - **SignPath Foundation:** create the project with artifact configurations `app` and `installer` from [`.github/signpath/`](../.github/signpath/), then add the repository secret `SIGNPATH_API_TOKEN` and the variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_POLICY_SLUG` and `SIGNPATH_ENABLED=true`. The `windows-authenticode` gate needs evidence from a signed build, so sign a release candidate before cutting a stable version.
 - **npm:** the first version has to be published by hand (`npm publish --tag next` after `npm login` with 2FA), because a trusted publisher can only be added to an existing package. Then on npmjs.com add the trusted publisher (repository `stepan4002/plumbcheck`, workflow `release.yml`, environment `npm`), set publishing access to *Require two-factor authentication and disallow tokens*, and set the repository variable `NPM_TRUSTED_PUBLISHING=true`.
+- **PyPI:** no manual first upload is needed. Signed in to pypi.org, open *Your account → Publishing → Add a new pending publisher* and enter project `plumbcheck`, owner `stepan4002`, repository `plumbcheck`, workflow `pypi.yml`, environment `pypi`. Then set the repository variable `PYPI_TRUSTED_PUBLISHING=true`. The next `v*` tag creates the project; to publish an existing tag, run the PyPI workflow by hand with that tag and *publish* ticked.
 - **Known limit:** the NSIS uninstaller inside the installer is not signed by this flow.
 
 ## Gates and verification

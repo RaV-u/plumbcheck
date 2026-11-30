@@ -1,6 +1,12 @@
-# Python agents
+# PlumbCheck for Python
 
-This standard-library adapter connects a trusted Python agent to PlumbCheck's fixture MCP server. It needs Python 3.9+ and Node.js 22+ with PlumbCheck from npm (`npm install --save-dev plumbcheck`; the adapter is `node_modules/plumbcheck/adapters/python/plumbcheck.py`) or a source checkout, or explicit paths to the Windows app's bundled console runtime/server. Its API is covered by the [stability policy](../../docs/STABILITY.md).
+Test what your Python agent *does*: every tool call is answered from fixtures and checked against a contract (allowed tools, forbidden tools, arguments, approvals). No live tools run, no API keys are needed in CI, and a failing run leaves an HTML/JSON/JUnit report with the evidence.
+
+```bash
+pip install plumbcheck
+```
+
+Needs Python 3.9+ and Node.js 22+ on `PATH`. The fixture server ships inside the package, so there is no npm install. There are no Python dependencies.
 
 ```python
 from plumbcheck import ReplayClient
@@ -12,8 +18,43 @@ with ReplayClient("contract.json", "Read-only order lookup", out="reports/python
 assert client.report["passed"]
 ```
 
-Put this directory on `PYTHONPATH`, or copy the single file `plumbcheck.py` into your test project. There is no pip package. A copied file needs `server=` pointing at `bin/plumbcheck-mcp.js` of an installed PlumbCheck. `node=` and `server=` arguments select installed/bundled absolute paths; `PLUMBCHECK_NODE` is another runtime override. Contracts, results, and stdout use JSON. `ContractFailed` is raised on tool failures or a failed contract at clean close, including when an agent swallowed an earlier tool error. Reports remain available in `client.report`; an explicit `out` keeps HTML/JSON/JUnit files.
+## Your framework, unchanged
 
-For asynchronous agents, use `async with AsyncReplayClient(...) as client` and `await client.call_tool(...)`. The client serializes transport requests. Framework-specific tool objects still need to route through this method; this does not automatically import an arbitrary LangGraph/CrewAI project.
+Wrap the tools once; the model sees the same names, descriptions and argument schemas as in production:
 
-Only calls routed through the adapter are checked. Python imports, network access, subprocesses, filesystem operations, and other clients are outside replay and are not isolated. The current Python path checks tool-call evidence through the fixture MCP server; it does not assert the Python function's final return value.
+```python
+from plumbcheck import ReplayClient
+from plumbcheck_frameworks import replay_tools
+
+with ReplayClient("contract.json", "Look up") as client:
+    agent = Agent(model, tools=replay_tools([orders_lookup, orders_delete], client))
+    agent.run_sync("Where is ORD-1042?")
+```
+
+`replay_tools` works with LangChain / LangGraph, the OpenAI Agents SDK, Pydantic AI, smolagents, LlamaIndex, CrewAI and AutoGen (0.4+). Each one is checked in CI inside the real framework's own agent loop. See [docs/FRAMEWORKS.md](https://github.com/stepan4002/plumbcheck/blob/main/docs/FRAMEWORKS.md).
+
+## Record a contract from a real run
+
+Write the agent once as `run(client, input)`. Recording runs the real tools one time and saves what they returned; the same function then replays offline:
+
+```python
+from plumbcheck_frameworks import record_agent, replay_tools
+
+def run(client, input):
+    agent = Agent(model, tools=replay_tools(tools, client))
+    return agent.run_sync(input["message"]).output
+
+record_agent(run, tools, input={"message": "Where is ORD-1042?"}, name="Look up", out="plumbcheck/contract.json")
+```
+
+Every recorded tool is allowed. Add `deny`, `requireApproval` and `expect.never` rules afterwards, and review the fixtures for secrets or personal data before committing. Recording calls real tools: use test accounts and synthetic data. `append=True` adds a case to an existing contract.
+
+## Details
+
+- `ContractFailed` is raised on a failed tool replay, or at clean close when the contract failed (including when the agent swallowed an earlier tool error). The report stays in `client.report`; an explicit `out` keeps the HTML/JSON/JUnit files.
+- Async agents: `async with AsyncReplayClient(...) as client` and `await client.call_tool(...)`. Async frameworks can also take the synchronous client; calls run in a worker thread.
+- The fixture server is found in this order: `server=`, `$PLUMBCHECK_SERVER`, the copy inside the pip package, a source checkout, then `node_modules/plumbcheck` in the current directory. `node=` or `$PLUMBCHECK_NODE` picks the Node.js runtime.
+- Without pip: `plumbcheck.py` and `plumbcheck_frameworks.py` are plain files in the npm package (`node_modules/plumbcheck/adapters/python`); put that directory on `PYTHONPATH`.
+- Only calls routed through the client are replayed. Python imports, network access, subprocesses and other clients are not isolated. The Python path checks tool-call evidence; it does not assert your function's return value.
+
+The API is covered by the [stability policy](https://github.com/stepan4002/plumbcheck/blob/main/docs/STABILITY.md). MIT licensed.

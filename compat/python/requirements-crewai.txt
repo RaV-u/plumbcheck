@@ -1,0 +1,2 @@
+# CrewAI needs openai<3, which conflicts with openai-agents in requirements.txt.
+crewai==1.15.46
