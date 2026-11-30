@@ -3,7 +3,8 @@ name: Release
 # Manual runs are always dry runs: they build and list the files but never create a release or publish.
 on:
   push:
-    tags: ['v*']
+    # Version tags only: the moving major tag (v1) that the GitHub Action is pinned to must not start a release.
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
   workflow_dispatch:
     inputs:
       dry_run:
@@ -208,6 +209,16 @@ jobs:
             [ "$PRERELEASE" = true ] && flags+=(--prerelease)
             gh release create "v$VERSION" "${flags[@]}" release/*
           fi
+      - name: Move the major tag (v1) that `uses: stepan4002/plumbcheck@v1` resolves to
+        if: env.PRERELEASE == 'false' && github.event_name == 'push'
+        run: |
+          major="v${VERSION%%.*}"
+          if gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$major" -f sha="$GITHUB_SHA" > /dev/null
+          fi
+          echo "$major -> $GITHUB_SHA"
 
   npm:
     needs: [verify, release]

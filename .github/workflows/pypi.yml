@@ -6,7 +6,8 @@ name: PyPI
 # tests the package for any tag; it publishes only when `publish` is ticked.
 on:
   push:
-    tags: ['v*']
+    # Version tags only: the moving major tag (v1) that the GitHub Action is pinned to must not start a release.
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
   workflow_dispatch:
     inputs:
       tag:
