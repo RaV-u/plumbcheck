@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: How do I…? (user guide)
+    url: https://github.com/stepan4002/plumbcheck/blob/main/README.md#quick-start
+    about: Start with the README quick start; in Studio, press ? for the in-app guide and live tours.
   - name: Question or idea
     url: https://github.com/stepan4002/plumbcheck/discussions
     about: Ask how to test your agent, share an idea or show what you built.

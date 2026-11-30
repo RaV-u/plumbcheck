@@ -1,0 +1,40 @@
+title: "[Q&A] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for asking! Many answers are already in the in-app **Guide** (run `npx plumbcheck studio` and press `?`) and in [docs/TROUBLESHOOTING.md](https://github.com/stepan4002/plumbcheck/blob/main/docs/TROUBLESHOOTING.md).
+        Please use synthetic data only: never paste API keys, secrets or private traces.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to test?
+      description: The agent, the tools it calls and what it must or must not do.
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How are you running PlumbCheck?
+      options:
+        - Windows app
+        - Studio from npm / source
+        - CLI (run / --agent)
+        - GitHub Action
+        - MCP fixture server
+        - Python adapter
+        - Android (experimental)
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try, and what happened?
+      description: A small contract JSON, the command and the output help most.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: PlumbCheck and Node.js versions
+      placeholder: "plumbcheck 1.0.1, Node 22.12"

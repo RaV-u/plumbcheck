@@ -1,0 +1,33 @@
+{
+  "name": "PlumbCheck",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    }
+  },
+  "postCreateCommand": "npm ci --no-audit --no-fund && (npm run demo || true)",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "json.schemas": [
+          {
+            "fileMatch": [
+              "*contract*.json",
+              "plumbcheck/*.json",
+              "examples/**/*.json"
+            ],
+            "url": "./schema/contract-v1.schema.json"
+          }
+        ]
+      }
+    },
+    "codespaces": {
+      "openFiles": [
+        "README.md",
+        "examples/customer-support/regression.json"
+      ]
+    }
+  },
+  "postAttachCommand": "echo 'PlumbCheck: try npm run demo, npm run check:agent, or npx plumbcheck init. Studio binds to localhost only; run it on your own machine.'"
+}
