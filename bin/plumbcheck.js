@@ -10,6 +10,7 @@ import { toHtml, toJUnit } from '../src/report.js';
 import { redact } from '../src/redact.js';
 import { createDiffTools } from '../src/diff.js';
 import { loadExamples, startStudio } from '../src/studio.js';
+import { initProject, CONTRACT_PATH } from '../src/init.js';
 
 const help = `PlumbCheck · Test the work. Trust the agent.
 
@@ -17,6 +18,8 @@ Usage:
   plumbcheck studio [--port 4173]        Open the local test workbench
   plumbcheck demo [--out reports/demo]   Run an intentionally failing demo
   plumbcheck run suite.json [options]    Run your tool-call contract
+  plumbcheck init [--force] [--no-workflow]
+                                         Add a starter contract and GitHub workflow here
 
 Options:
   --agent <module>   Test a trusted local module's default function (run only)
@@ -35,7 +38,22 @@ async function main() {
   if (!args.length || args.includes('--help') || args[0] === 'help') return console.log(help);
   if (args[0] === '--version') return console.log(JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version);
   const command = args.shift();
-  if (!['run', 'demo', 'studio'].includes(command)) throw new Error(`Unknown command "${command}". Run with --help.`);
+  if (!['run', 'demo', 'studio', 'init'].includes(command)) throw new Error(`Unknown command "${command}". Run with --help.`);
+  if (command === 'init') {
+    const unknown = args.find(arg => !['--force', '--no-workflow'].includes(arg));
+    if (unknown) throw new Error(`Unexpected argument "${unknown}". init accepts --force and --no-workflow.`);
+    const { written, skipped } = await initProject({ force: args.includes('--force'), workflow: !args.includes('--no-workflow') });
+    for (const path of written) console.log(`  created  ${path}`);
+    for (const path of skipped) console.log(`  kept     ${path} (already exists; use --force to replace)`);
+    console.log(`
+Next steps:
+  1. Edit ${CONTRACT_PATH}: your tools, expected arguments and simulated responses.
+  2. Run it:        npx plumbcheck run ${CONTRACT_PATH} --out reports/plumbcheck
+  3. Or build tests visually: npx plumbcheck studio (press ? for the guide)
+  4. Commit both files; the workflow checks every pull request.
+`);
+    return;
+  }
   const options = {};
   let file;
   while (args.length) {
