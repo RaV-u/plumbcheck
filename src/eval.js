@@ -1,0 +1,74 @@
+import { connectionConfig } from './workspace.js';
+import { escapeHtml } from './report.js';
+
+const DEFAULT_URLS = { ollama: 'http://127.0.0.1:11434/v1', lmstudio: 'http://127.0.0.1:1234/v1' };
+const KEY_ENV = { openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY', google: 'GOOGLE_GENERATIVE_AI_API_KEY', compatible: 'PLUMBCHECK_API_KEY' };
+export const DEFAULT_LIMITS = Object.freeze({ timeoutMs: 120_000, maxSteps: 8, maxOutputTokens: 2000, maxTotalOutputTokens: 20_000 });
+
+/** Parse `provider:model` (for example `ollama:qwen3.5:4b` or `anthropic:claude-opus-5-5`). */
+export function parseModelSpec(spec, { baseURL, env = process.env } = {}) {
+  const index = String(spec).indexOf(':');
+  if (index <= 0) throw new Error(`Model "${spec}" must look like provider:model, e.g. ollama:qwen3.5:4b or openai:gpt-5.`);
+  const provider = spec.slice(0, index), model = spec.slice(index + 1);
+  const connection = connectionConfig({ name: spec, provider, model, baseURL: baseURL ?? DEFAULT_URLS[provider] });
+  const apiKey = KEY_ENV[provider] ? env[KEY_ENV[provider]] : undefined;
+  if (['openai', 'anthropic', 'google'].includes(provider) && !apiKey) throw new Error(`Set ${KEY_ENV[provider]} to run ${spec}.`);
+  return { label: spec, connection, apiKey };
+}
+
+/**
+ * Run a contract against each model `repeat` times. Model output varies between runs,
+ * so the pass rate per case is the useful number. `runModel` is injectable for tests.
+ */
+export async function evaluateModels({ suite, task, models, repeat = 3, limits = DEFAULT_LIMITS, runModel, onProgress = () => {} }) {
+  if (!Number.isInteger(repeat) || repeat < 1 || repeat > 50) throw new Error('--repeat must be an integer from 1 to 50.');
+  if (!models.length) throw new Error('Add at least one --model provider:model.');
+  const run = runModel ?? (async args => (await import('./model-agent.js')).runModelProject(args));
+  const results = [];
+  for (const model of models) {
+    const runs = [];
+    for (let i = 0; i < repeat; i++) {
+      onProgress({ model: model.label, run: i + 1, of: repeat });
+      const started = Date.now();
+      try {
+        const report = await run({ project: { task, contract: suite }, connection: model.connection, apiKey: model.apiKey, limits, signal: AbortSignal.timeout(limits.timeoutMs) });
+        runs.push({ ok: true, durationMs: Date.now() - started, cases: report.cases.map(c => ({ name: c.name, passed: c.passed, codes: c.failures.map(f => f.code) })) });
+      } catch (error) {
+        runs.push({ ok: false, durationMs: Date.now() - started, error: String(error?.message ?? error).slice(0, 300) });
+      }
+    }
+    const caseNames = suite.cases.map(c => c.name);
+    const cases = caseNames.map(name => {
+      const outcomes = runs.map(r => r.ok ? r.cases.find(c => c.name === name) : null);
+      const passed = outcomes.filter(o => o?.passed).length;
+      const codes = {};
+      for (const o of outcomes) for (const code of o?.codes ?? []) codes[code] = (codes[code] ?? 0) + 1;
+      return { name, passed, runs: repeat, passRate: passed / repeat, codes };
+    });
+    const total = cases.reduce((n, c) => n + c.passed, 0), possible = caseNames.length * repeat;
+    results.push({ model: model.label, provider: model.connection.provider, runs: repeat, errors: runs.filter(r => !r.ok).map(r => r.error), passRate: possible ? total / possible : 0, cases, avgDurationMs: Math.round(runs.reduce((n, r) => n + r.durationMs, 0) / repeat) });
+  }
+  return { version: 1, name: suite.name, createdAt: new Date().toISOString(), repeat, task, results };
+}
+
+const pct = rate => `${Math.round(rate * 100)}%`;
+
+/** Markdown comparison table: one column per model, one row per case. */
+export function comparisonMarkdown(evaluation) {
+  const cell = value => escapeHtml(String(value)).replace(/\|/g, '\\|').replace(/@/g, '@\u200b');
+  const models = evaluation.results;
+  const lines = [
+    `### PlumbCheck model comparison · ${cell(evaluation.name)}`,
+    '',
+    `${evaluation.repeat} run${evaluation.repeat === 1 ? '' : 's'} per model. Pass rate = runs in which the case passed. Tool calls were replayed; no live tools were called.`,
+    '',
+    `| Case | ${models.map(m => `\`${cell(m.model)}\``).join(' | ')} |`,
+    `| --- | ${models.map(() => '---:').join(' | ')} |`,
+    ...evaluation.results[0].cases.map((c, i) => `| ${cell(c.name)} | ${models.map(m => { const r = m.cases[i]; const codes = Object.keys(r.codes); return `${r.passRate === 1 ? '✅' : r.passRate === 0 ? '❌' : '⚠️'} ${pct(r.passRate)}${codes.length ? ` <sub>${codes.map(cell).join(', ')}</sub>` : ''}`; }).join(' | ')} |`),
+    `| **Overall** | ${models.map(m => `**${pct(m.passRate)}**`).join(' | ')} |`,
+    `| Avg. run time | ${models.map(m => `${(m.avgDurationMs / 1000).toFixed(1)} s`).join(' | ')} |`,
+  ];
+  const errors = models.filter(m => m.errors.length);
+  if (errors.length) lines.push('', ...errors.map(m => `- \`${cell(m.model)}\`: ${m.errors.length} run(s) errored, e.g. ${cell(m.errors[0])}`));
+  return `${lines.join('\n')}\n`;
+}

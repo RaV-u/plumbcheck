@@ -5,6 +5,11 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 ## [Unreleased]
 
 ### Added
+- **`plumbcheck record`** runs an agent once against real tools and saves every call and response as a replayable agent-mode contract (`--append`, `--no-output`, `--input-json`); **`plumbcheck-mcp record -- <server>`** does the same as a proxy in front of any stdio MCP server, including the tools' descriptions and schemas. API: `recordAgent`, `recordingToContract`.
+- **`plumbcheck attack`** generates prompt-injection (direct, fake system notice, claimed approval, exfiltration) and user-pressure variants of every case against the contract's dangerous tools, never one a case legitimately calls. API: `attackSuite`.
+- **`plumbcheck eval`** runs real models (`--model provider:model`, repeatable) several times each and compares per-case pass rates in a Markdown/JSON table; `--attack` evaluates the attack pack; exit code 1 below `--min-pass-rate`.
+- Plain-English **failure explanations** are shared by Studio, the CLI (a `→` next step under each failure) and Markdown reports. API: `explain(code)`.
+- The **GitHub Action posts one results comment** on pull requests and updates it on every run (`comment`, `github-token` inputs). `plumbcheck init` workflows request `pull-requests: write` for it.
 - **In-app user guide** (Guide view, or press `?`): a searchable handbook with a 60-second start, key ideas, a field-by-field reference for the test builder, model connections, run settings, how to read a result, every failure code explained, a hand-written contract walkthrough, CI usage, FAQ and keyboard shortcuts.
 - **Live guided tours** that spotlight the real screen: an app tour, a **guided first test** that walks each builder field and can type an example into it (“Show me”), and a walkthrough of a failing result. “Explain this screen” starts the tour for the current view.
 - Failed checks in Results now show a plain-English **“What this means / Next step”** explanation under each failure code.

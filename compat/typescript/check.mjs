@@ -22,7 +22,9 @@ test('packed package exposes typed exports, working binaries, and strict consume
   assert.ok(npmCli, 'Run this check through npm run test:types.');
   const dir = await mkdtemp(join(tmpdir(), 'plumbcheck-types-'));
   try {
-    const packed = JSON.parse(command(process.execPath, [npmCli, 'pack', '--ignore-scripts', '--pack-destination', dir, '--json'], root))[0];
+    // npm <= 11 prints an array; npm 12 prints an object keyed by package name.
+    const listing = JSON.parse(command(process.execPath, [npmCli, 'pack', '--ignore-scripts', '--pack-destination', dir, '--json'], root));
+    const packed = Array.isArray(listing) ? listing[0] : Object.values(listing)[0];
     assert.ok(packed.files.some(file => file.path === 'src/index.d.ts'));
     const consumer = join(dir, 'consumer');
     await import('node:fs/promises').then(fs => fs.mkdir(consumer));

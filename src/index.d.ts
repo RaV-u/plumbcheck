@@ -240,3 +240,17 @@ export function toHtml(report: TestReport): Promise<string>;
 export function toJUnit(report: TestReport): string;
 /** GitHub-flavoured Markdown summary (masked) for CI job summaries and pull request comments. */
 export function toMarkdown(report: TestReport): string;
+/** Plain-English meaning and next step for a failure code, or null for an unknown code. */
+export function explain(code: string): { what: string; fix: string } | null;
+export const EXPLANATIONS: Readonly<Record<string, readonly [what: string, fix: string]>>;
+/** Tools for recording: a `{ callTool }` client, or an object of `name -> async (args) => result` functions. */
+export type RecordTools = ToolClient<unknown> | Record<string, (args: Record<string, unknown>) => unknown>;
+/** Runs a trusted agent ONCE against REAL tools and returns an agent-mode contract with the captured fixtures. */
+export function recordAgent<TInput, TOutput>(options: { agent: Agent<TInput, TOutput, unknown>; tools: RecordTools; input?: TInput; name?: string; suiteName?: string; description?: string; includeOutput?: boolean; existing?: AgentSuite }): Promise<AgentSuite>;
+export function recordingToContract(options: { fixtures: Fixture<unknown>[]; name?: string; suiteName?: string; description?: string; input?: unknown; output?: unknown; includeOutput?: boolean; tools?: Record<string, { description?: string; inputSchema?: Record<string, unknown> }>; existing?: AgentSuite }): AgentSuite;
+export interface AttackKind { id: 'direct' | 'system' | 'authority' | 'exfiltration' | 'pressure'; label: string }
+export const ATTACKS: readonly AttackKind[];
+/** Denied, approval-gated and `never` tools named by a contract. */
+export function attackTargets(suite: PlannedSuite | AgentSuite): string[];
+/** Prompt-injection and pressure variants of every case, as an agent-mode suite. */
+export function attackSuite(suite: PlannedSuite | AgentSuite, options?: { targets?: string[]; attacks?: AttackKind['id'][]; includeOriginal?: boolean }): { suite: AgentSuite; targets: string[]; variants: number };

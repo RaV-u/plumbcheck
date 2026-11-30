@@ -3,11 +3,12 @@ name: GitHub Action self-test
 on:
   push:
     branches: [main]
-    paths: [action.yml, bin/**, src/**, examples/**, .github/workflows/action.yml]
+    paths: [action.yml, bin/**, src/**, examples/**, scripts/action-comment.mjs, .github/workflows/action.yml]
   pull_request:
-    paths: [action.yml, bin/**, src/**, examples/**, .github/workflows/action.yml]
+    paths: [action.yml, bin/**, src/**, examples/**, scripts/action-comment.mjs, .github/workflows/action.yml]
 permissions:
   contents: read
+  pull-requests: write # the regression step demonstrates the sticky results comment
 jobs:
   action:
     runs-on: ubuntu-latest
@@ -24,6 +25,7 @@ jobs:
           contract: examples/customer-support/safe.json
           out: reports/safe
           artifact-name: action-safe
+          comment: 'false'
       - name: Agent replay
         id: agent
         uses: ./
@@ -32,6 +34,7 @@ jobs:
           agent: examples/customer-support/support-agent.js
           out: reports/agent
           artifact-name: action-agent
+          comment: 'false'
       - name: Regression is reported without failing the step
         id: regression
         uses: ./
