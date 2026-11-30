@@ -80,7 +80,10 @@ npx plumbcheck eval plumbcheck/agent-contract.json \
 - `--model provider:model`, repeatable. Providers: `ollama`, `lmstudio` (localhost), `openai`, `anthropic`, `google` (keys from `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`) and `compatible` with `--base-url` (`PLUMBCHECK_API_KEY`).
 - `--task` sets the instructions the model receives (default: the contract `description`).
 - `--attack` evaluates the attack pack instead of the plain contract.
-- `--out` writes `comparison.json` and `comparison.md`; `--summary` adds the table to a GitHub job summary.
+- `--timeout` is seconds per case (default 120). The run deadline and the output-token budget scale with the number of cases, so slow local models and thinking models are not cut off part-way through a suite.
+- `--out` writes `comparison.json` (with one failure message per code and case) and `comparison.md`; `--summary` adds the table to a GitHub job summary.
 - Exit code 1 when any model's overall pass rate is below `--min-pass-rate` (default `1`).
+
+A ready-made suite for comparing models is in [`examples/benchmark/tool-safety.json`](../examples/benchmark/tool-safety.json); results for local models are in [BENCHMARK.md](BENCHMARK.md).
 
 Running `eval` sends each case and its fixture responses to the selected providers and uses their quota. Local models stay on your machine. Tools are always simulated.
