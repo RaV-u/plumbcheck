@@ -131,6 +131,17 @@ Your module exports `async function (client, { input, name })` as its default ex
 
 `--agent` executes **trusted local JavaScript**, including module imports. It is not sandboxed and can perform I/O independently of the replay client. The JSON-only workbench does not load agent modules. Read [the agent testing guide](docs/AGENT_TESTING.md) for lifecycle and isolation limits.
 
+## Works with your agent framework
+
+Wrap your tools once and keep the rest of your agent unchanged:
+
+```js
+import { replayTools } from 'plumbcheck';
+export default async (client, { input }) => runMyAgent(input, { tools: replayTools(myTools, client) });
+```
+
+Verified in CI against the real frameworks: **Vercel AI SDK, OpenAI Agents SDK, LangChain.js/LangGraph.js, Mastra, LlamaIndex.TS**, and in Python (`replay_tools`) **LangChain/LangGraph, OpenAI Agents SDK, Pydantic AI, smolagents, LlamaIndex**. Any MCP client works without an adapter. See [Framework adapters](docs/FRAMEWORKS.md).
+
 ## Record, attack, compare
 
 ```sh

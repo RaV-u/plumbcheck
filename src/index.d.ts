@@ -254,3 +254,15 @@ export const ATTACKS: readonly AttackKind[];
 export function attackTargets(suite: PlannedSuite | AgentSuite): string[];
 /** Prompt-injection and pressure variants of every case, as an agent-mode suite. */
 export function attackSuite(suite: PlannedSuite | AgentSuite, options?: { targets?: string[]; attacks?: AttackKind['id'][]; includeOriginal?: boolean }): { suite: AgentSuite; targets: string[]; variants: number };
+export type FrameworkName = 'ai-sdk' | 'openai-agents' | 'langchain' | 'mastra' | 'llamaindex';
+/** Which agent framework a tool object comes from, recognised by shape, or null. */
+export function detectFramework(tool: unknown): FrameworkName | null;
+/**
+ * Return the same framework tools (array or keyed object) with every call answered by
+ * `client.callTool`: the PlumbCheck replay client inside `--agent`, or a recorder.
+ */
+export function replayTools<T extends readonly unknown[] | Record<string, unknown>>(tools: T, client: ToolClient<unknown>, options?: { raw?: boolean }): T;
+/** A client that runs the REAL framework tools, e.g. for `recordAgent({ tools })`. */
+export function toolsAsClient(tools: readonly unknown[] | Record<string, unknown>): ToolClient<unknown>;
+/** Unwraps MCP-shaped results (`structuredContent`, JSON text); throws on `isError`. */
+export function toolResultValue(result: unknown): unknown;
