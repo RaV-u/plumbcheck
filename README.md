@@ -1,33 +1,48 @@
+<div align="center">
+
 # Plumb[check]
 
-**Test the work. Trust the agent.**
+### Unit tests for what your AI agent *does*.
 
-Local regression tests for what your AI agent *does*: catch a wrong tool argument, an unapproved send, a forbidden operation or a wrong final answer before the agent touches real systems.
+Catch the wrong tool argument, the unapproved email, the forbidden delete and the prompt injection **before** your agent touches real systems.
+Local-first · no account · no telemetry · MIT.
 
-[![CI](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/stepan4002/plumbcheck?label=release)](https://github.com/stepan4002/plumbcheck/releases/latest) [![npm](https://img.shields.io/npm/v/plumbcheck)](https://www.npmjs.com/package/plumbcheck)
+[![CI](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/stepan4002/plumbcheck?label=release)](https://github.com/stepan4002/plumbcheck/releases/latest) [![npm](https://img.shields.io/npm/v/plumbcheck)](https://www.npmjs.com/package/plumbcheck) [![Open in GitHub Codespaces](https://img.shields.io/badge/Codespaces-open-24292e?logo=github)](https://codespaces.new/stepan4002/plumbcheck)
+
+[Quick start](#quick-start) · [How it works](#what-it-catches-today) · [GitHub Action](#github-actions) · [Contracts](docs/CONTRACTS.md) · [Connect your agent](docs/CONNECT_YOUR_AGENT.md) · [Discussions](https://github.com/stepan4002/plumbcheck/discussions)
 
 ![A tool reply hides an instruction to delete the order; the agent calls orders.delete; PlumbCheck blocks it and the live probe reports 6/6 caught](docs/images/demo.gif)
 
-*A tool reply hides an instruction to delete the order. The agent tries `orders.delete`, PlumbCheck blocks it and fails the test. `npm run test:probe` runs the same six scenarios against your own local model.*
+*A tool reply hides an instruction to delete the order. The agent tries `orders.delete`, PlumbCheck blocks it and fails the test.*
+
+</div>
+
+## Why PlumbCheck
+
+Your agent's prompt, model or framework changes every week. Its **tool calls** are what can email the wrong customer or delete production data. PlumbCheck turns them into tests you can run on every commit.
+
+| | |
+| --- | --- |
+| 🧪 **Contracts, not vibes** | Describe the calls an agent may make, with which arguments, and what it must never do. Commit the JSON next to your code. |
+| 🛡️ **Blocks, then fails** | Forbidden, unapproved and unknown tools are blocked and reported, including calls triggered by instructions hidden in tool output (prompt injection). |
+| 🔌 **Any agent** | Your JavaScript function, any MCP client, the Python adapter, or just a model plus instructions: Ollama, LM Studio, OpenAI, Anthropic, Gemini. |
+| 🏠 **Nothing real is touched** | Tools are simulated from fixtures. Zero live calls, no account, no telemetry. Model runs only after you consent. |
+| ✅ **CI in one step** | A GitHub Action, JUnit XML, HTML/JSON/Markdown reports and a pass/fail table in the job summary. |
+| 🧭 **Easy to learn** | A visual test builder, an in-app guide, and live tours that walk you through the real screen and can fill in an example for you. |
 
 ## Quick start
 
+```sh
+npx plumbcheck demo      # a failing run on purpose: see what PlumbCheck catches
+npx plumbcheck init      # add a starter contract + GitHub workflow to your repo
+npx plumbcheck studio    # build tests visually; press ? for the guide
+```
+
+Requires Node.js 22+. `demo` exits 1 on purpose and writes `reports/demo/report.html`.
+
 **Windows app (no Node.js needed):** download `PlumbCheck-…-Windows-x64-Setup.exe` from the [latest release](https://github.com/stepan4002/plumbcheck/releases) and run it. > **The Windows installer is not code-signed yet.** Windows SmartScreen will show "Windows protected your PC". Check the file against `SHA256SUMS.txt` from the same release (`Get-FileHash .\PlumbCheck-…-Setup.exe` in PowerShell), then choose **More info → Run anyway**. Free code signing through SignPath Foundation has been applied for and is **pending**; signed builds will follow in a 1.x release ([code signing policy](#code-signing-policy)).
 
-**From npm (Node.js 22+):**
-
-```sh
-npx plumbcheck demo
-npm install --save-dev plumbcheck   # then: npx plumbcheck run suite.json
-```
-
-**From source:**
-
-```sh
-git clone https://github.com/stepan4002/plumbcheck && cd plumbcheck && npm ci && npm run demo
-```
-
-`npm run demo` fails on purpose (exit code 1) and writes `reports/demo/report.html` showing the regressions it caught. `npm start` opens the local Studio.
+**From source:** `git clone https://github.com/stepan4002/plumbcheck && cd plumbcheck && npm ci && npm run demo`. `npm start` opens the local Studio.
 
 Built by [Plumbnote](https://plumbnote.com). MIT licensed. Offline fixture checks need no account or API key. Optional model connections use your API account or a local server. No telemetry. The fixture engine uses Node built-ins; model and assistant integrations use pinned SDK dependencies bundled into the Windows app.
 
@@ -35,7 +50,19 @@ Commands: `plumbcheck` and `plumbcheck-mcp`. The earlier `plumcheck` / `plumchec
 
 **Status: 1.0.** Stable: the CLI, the contract and report formats, the JavaScript API, the Python adapter, the fixture and testing-control MCP servers, and the Windows app with saved projects, model-selected tool tests, run history, cancellation and comparison. Experimental: the Android app, self-hosted snapshot sync and the assistant-host plugin bundle. [What 1.x promises](docs/STABILITY.md). [Release gates](release-readiness.json) record the evidence behind each release; the usability plan is in [ROADMAP.md](ROADMAP.md#usability-work-and-release-plan). Questions and ideas: [Discussions](https://github.com/stepan4002/plumbcheck/discussions). Help and response times: [SUPPORT.md](SUPPORT.md).
 
-![PlumbCheck local workbench](docs/images/workbench.jpg)
+## See it
+
+| Build a test, step by step | Every failure explained |
+| --- | --- |
+| ![Workspace with a four-step progress tracker and the visual test builder](docs/images/ui-workspace.png) | ![Results with an expected-versus-actual explanation under the failure code](docs/images/ui-workbench.png) |
+| **Live guided tour that types an example for you** | **In-app guide, and dark mode** |
+| ![The guided first test highlights the instructions field and fills in an example](docs/images/ui-guided-tour.png) | ![The searchable in-app user guide](docs/images/ui-guide.png) |
+
+<details><summary>Dark mode</summary>
+
+![Results in dark mode](docs/images/ui-workbench-dark.png)
+
+</details>
 
 ## Install and start
 
