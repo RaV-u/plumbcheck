@@ -8,6 +8,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { startStudio, loadExamples } from '../src/studio.js';
 import { runSuite } from '../src/runner.js';
 import { toHtml } from '../src/report.js';
+import { validateSuite } from '../src/validation.js';
 
 const until = async predicate => {
   const deadline = Date.now() + 3000;
@@ -124,5 +125,15 @@ test('a saved HTML report keeps the guide but hides Studio-only tours', async ()
   dom.window.plumbcheckGuide.startTour('results');
   assert.ok(doc.querySelector('.tour-pop'));
   assert.deepEqual(errors, []);
+  dom.window.close();
+});
+
+test('the example contract in the guide is a valid, passing contract', async () => {
+  const dom = new JSDOM(await toHtml(await runSuite((await loadExamples()).safe)));
+  const example = dom.window.document.querySelector('#guide-contract pre').textContent;
+  // The guide annotates the JSON with // comments; strip them the way a reader would.
+  const suite = validateSuite(JSON.parse(example.replace(/[ \t]+\/\/[^\r\n]*/g, '')));
+  const report = await runSuite(suite);
+  assert.equal(report.passed, true);
   dom.window.close();
 });

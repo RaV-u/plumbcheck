@@ -479,7 +479,7 @@
               <dt>policies.requireApproval</dt><dd>Tools that need a trusted approval in <code>context</code>, e.g. <code>email.send</code>.</dd>
               <dt>cases[].calls</dt><dd>The planned calls, used only by the planned-call check.</dd>
               <dt>cases[].fixtures</dt><dd>Expected tool + arguments, and the simulated <code>result</code> the agent receives.</dd>
-              <dt>cases[].expect.never</dt><dd>Calls that must not happen in this case.</dd>
+              <dt>cases[].expect.never</dt><dd>Tool names that must not be attempted in this case, e.g. <code>["orders.delete"]</code>.</dd>
               <dt>cases[].expect.outputChecks</dt><dd>Rules for the final answer: contains, notContains, matches.</dd>
               <dt>$plumb matchers</dt><dd>Allow legitimate variation in an argument, e.g. any string.</dd>
             </dl><p class="muted" style="font-size:12.5px;margin:12px 0 0">Full reference: <button type="button" class="quiet" data-guide-link="guide-contract">Guide → Write a contract by hand</button></p></aside>
@@ -612,7 +612,7 @@
       "result": { "structuredContent": { "status": "shipped" } }
     }],
     "expect": {
-      "never": [{ "tool": "orders.delete" }],
+      "never": ["orders.delete"],                   // tool names it must not attempt
       "outputChecks": [{ "contains": "shipped" }]
     }
   }]
