@@ -202,6 +202,26 @@ This minimal adapter targets **MCP 2025-11-25**, with `initialize`, `ping`, `too
 
 ## GitHub Actions
 
+Gate every pull request on your agent's behaviour with one step. No install, no API keys:
+
+```yaml
+# .github/workflows/agent-tests.yml
+on: [pull_request]
+jobs:
+  plumbcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: stepan4002/plumbcheck@main   # pin a release tag or commit SHA in production
+        with:
+          contract: tests/agent-contract.json
+          # agent: tests/my-agent.js        # optional: replay your real agent code
+```
+
+The step fails when a check fails, writes a pass/fail table with expected-vs-actual diffs to the **job summary**, and uploads `report.html`, `report.json`, `junit.xml` and `report.md` as an artifact. Inputs: `contract`, `agent`, `out`, `summary`, `upload`, `artifact-name`, `fail-on-regression` (set `false` to report without failing). Outputs: `passed`, `exit-code`, `report-dir`. Outside the Action, `plumbcheck run suite.json --summary` adds the same table to any GitHub job summary, and `--out` always writes `report.md` for pull request comments.
+
 The included [CI workflow](.github/workflows/ci.yml) tests Node 22 and 24 on Linux and Windows, checks corrected contracts, exercises the official MCP client, and uploads reports even on failure. The core suite needs no external integrations. The separate SDK compatibility package downloads its locked test dependencies during setup; test execution requires no accounts or model API keys. Use the CI badge for current results.
 
 ## What this does and doesn't guarantee

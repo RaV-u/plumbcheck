@@ -1,0 +1,55 @@
+name: GitHub Action self-test
+# Runs the repository's own action.yml exactly as users would call it.
+on:
+  push:
+    branches: [main]
+    paths: [action.yml, bin/**, src/**, examples/**, .github/workflows/action.yml]
+  pull_request:
+    paths: [action.yml, bin/**, src/**, examples/**, .github/workflows/action.yml]
+permissions:
+  contents: read
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Passing contract
+        id: safe
+        uses: ./
+        with:
+          contract: examples/customer-support/safe.json
+          out: reports/safe
+          artifact-name: action-safe
+      - name: Agent replay
+        id: agent
+        uses: ./
+        with:
+          contract: examples/customer-support/agent-contract.json
+          agent: examples/customer-support/support-agent.js
+          out: reports/agent
+          artifact-name: action-agent
+      - name: Regression is reported without failing the step
+        id: regression
+        uses: ./
+        with:
+          contract: examples/customer-support/regression.json
+          out: reports/regression
+          artifact-name: action-regression
+          fail-on-regression: 'false'
+      - name: Check outputs
+        env:
+          SAFE: ${{ steps.safe.outputs.passed }}
+          AGENT: ${{ steps.agent.outputs.passed }}
+          REGRESSION: ${{ steps.regression.outputs.passed }}
+          REGRESSION_CODE: ${{ steps.regression.outputs.exit-code }}
+        run: |
+          test "$SAFE" = true
+          test "$AGENT" = true
+          test "$REGRESSION" = false
+          test "$REGRESSION_CODE" = 1
+          test -s reports/regression/report.md
+          grep -q 'ARGUMENT_MISMATCH' reports/regression/report.md
