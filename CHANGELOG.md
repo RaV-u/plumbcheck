@@ -9,9 +9,17 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 - **Live guided tours** that spotlight the real screen: an app tour, a **guided first test** that walks each builder field and can type an example into it (“Show me”), and a walkthrough of a failing result. “Explain this screen” starts the tour for the current view.
 - Failed checks in Results now show a plain-English **“What this means / Next step”** explanation under each failure code.
 - A four-step progress tracker in Workspace (Build → Connect → Run → Review) that ticks off as you go, a one-time welcome card, a contract cheat sheet beside the JSON editor, and `g w` / `g r` / `g c` navigation shortcuts.
+- **GitHub Action** (`uses: stepan4002/plumbcheck@<ref>`): runs a contract or replays an agent module with the bundled CLI (no install, no API keys), writes a pass/fail table to the job summary, uploads the evidence and exposes `passed` / `exit-code` outputs. `fail-on-regression: false` reports without failing.
+- **Markdown reports**: `toMarkdown(report)` in the API, `report.md` alongside the other `--out` files, and `--summary` to append the table to `$GITHUB_STEP_SUMMARY`. Names cannot break the table, inject HTML or @mention anyone.
+- **`plumbcheck init`** scaffolds `plumbcheck/agent-contract.json` (a passing starter with a must-not case and `$schema`) and `.github/workflows/plumbcheck.yml`; existing files are kept unless `--force`.
+- Maintainers: a **daily triage workflow** (labels, welcome and reproduction requests, stale handling, pull request buckets and a single digest issue with an optional Claude summary; it never merges or runs contributor code). See `docs/MAINTAINING.md`.
+- Discussion forms for Q&A and Show-and-tell, and a dev container (Node 22, Python 3.12) with contract autocomplete.
 
 ### Changed
 - **Redesigned interface** for clarity: sidebar navigation with descriptions, a calmer neutral palette with clear pass/fail colours, readable type, card-based layout, and automatic **dark mode** (with a light/dark/system toggle). The same design applies to saved HTML reports. All element IDs and behaviour are unchanged.
+
+### Changed (documentation)
+- A refreshed README: one-line pitch, why-PlumbCheck grid, `demo` / `init` / `studio` quick start and screenshots of the new interface.
 
 ### Fixed
 - The package-content test now understands the `npm pack --json` output format of npm 12.
