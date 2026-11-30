@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { runSuite } from '../src/runner.js';
 import { runAgentSuite } from '../src/agent-runner.js';
 import { validateSuite } from '../src/validation.js';
-import { toHtml, toJUnit } from '../src/report.js';
+import { toHtml, toJUnit, toMarkdown } from '../src/report.js';
 import { redact } from '../src/redact.js';
 import { createDiffTools } from '../src/diff.js';
 import { loadExamples, startStudio } from '../src/studio.js';
@@ -20,7 +20,8 @@ Usage:
 
 Options:
   --agent <module>   Test a trusted local module's default function (run only)
-  --out <directory>  Write report.html, report.json, and junit.xml
+  --out <directory>  Write report.html, report.json, junit.xml and report.md
+  --summary          Add a Markdown summary to the GitHub Actions job summary
   --json             Print masked report JSON to stdout
   --help             Show this help
   --version          Print the package version
@@ -44,11 +45,12 @@ async function main() {
       if (!args.length || args[0].startsWith('--')) throw new Error(`${arg} needs a value.`);
       options[arg.slice(2)] = args.shift();
     } else if (arg === '--json') options.json = true;
+    else if (arg === '--summary') options.summary = true;
     else if (!arg.startsWith('-') && command === 'run' && !file) file = arg;
     else throw new Error(`Unexpected argument "${arg}".`);
   }
   if (command === 'studio') {
-    if (options.out || options.json || options.agent) throw new Error('Studio accepts only --port.');
+    if (options.out || options.json || options.agent || options.summary) throw new Error('Studio accepts only --port.');
     const port = options.port === undefined ? 4173 : Number(options.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Port must be an integer from 0 to 65535.');
     const server = await startStudio({ port, workspaceDirectory: resolve(process.env.PLUMBCHECK_HOME || resolve(homedir(), '.plumbcheck')) });
@@ -69,10 +71,15 @@ async function main() {
   if (options.out || command === 'demo') {
     const out = resolve(options.out ?? 'reports/demo');
     await mkdir(out, { recursive: true });
-    for (const [name, value] of [['report.html', await toHtml(report)], ['report.json', JSON.stringify(redact(report), null, 2) + '\n'], ['junit.xml', toJUnit(report)]]) {
+    for (const [name, value] of [['report.html', await toHtml(report)], ['report.json', JSON.stringify(redact(report), null, 2) + '\n'], ['junit.xml', toJUnit(report)], ['report.md', toMarkdown(report)]]) {
       await writeFile(resolve(out, name), value);
     }
     if (!options.json) console.log(`\nReports → ${out}`);
+  }
+  // In GitHub Actions, --summary adds the Markdown report to the job summary page.
+  if (options.summary) {
+    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, toMarkdown(report));
+    else if (!options.json) console.log(toMarkdown(report));
   }
   if (options.json) console.log(JSON.stringify(redact(report), null, 2));
   else {

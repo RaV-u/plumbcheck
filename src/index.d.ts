@@ -238,3 +238,5 @@ export function validateSuite(input: unknown, options: { mode: 'planned' | 'agen
 export function redact(value: unknown): unknown;
 export function toHtml(report: TestReport): Promise<string>;
 export function toJUnit(report: TestReport): string;
+/** GitHub-flavoured Markdown summary (masked) for CI job summaries and pull request comments. */
+export function toMarkdown(report: TestReport): string;

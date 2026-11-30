@@ -1,0 +1,86 @@
+name: PlumbCheck
+description: Test what your AI agent does before it does it. Fail the build on wrong tool arguments, forbidden or unapproved calls.
+author: Plumbnote
+branding:
+  icon: check-circle
+  color: purple
+inputs:
+  contract:
+    description: Path to the contract (suite) JSON file.
+    required: true
+  agent:
+    description: Optional path to a trusted local JavaScript agent module to replay (runs your code; not sandboxed).
+    required: false
+    default: ''
+  out:
+    description: Directory for report.html, report.json, junit.xml and report.md.
+    required: false
+    default: plumbcheck-report
+  summary:
+    description: Add the Markdown result table to the job summary.
+    required: false
+    default: 'true'
+  upload:
+    description: Upload the report directory as a workflow artifact.
+    required: false
+    default: 'true'
+  artifact-name:
+    description: Name of the uploaded artifact.
+    required: false
+    default: plumbcheck-report
+  fail-on-regression:
+    description: Fail the step when a check fails. Set to false to only report.
+    required: false
+    default: 'true'
+outputs:
+  passed:
+    description: '"true" when every check passed.'
+    value: ${{ steps.run.outputs.passed }}
+  exit-code:
+    description: 0 passed, 1 failed checks, 2 invalid input.
+    value: ${{ steps.run.outputs.exit-code }}
+  report-dir:
+    description: Directory containing the reports.
+    value: ${{ inputs.out }}
+runs:
+  using: composite
+  steps:
+    - name: Check Node.js
+      shell: bash
+      run: |
+        major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+        if [ "$major" -lt 22 ]; then
+          echo "::error title=PlumbCheck::Node.js 22 or later is required. Add actions/setup-node with node-version: 22 before this step."
+          exit 2
+        fi
+    - name: Run PlumbCheck
+      id: run
+      shell: bash
+      env:
+        PC_CONTRACT: ${{ inputs.contract }}
+        PC_AGENT: ${{ inputs.agent }}
+        PC_OUT: ${{ inputs.out }}
+        PC_SUMMARY: ${{ inputs.summary }}
+      run: |
+        args=(run "$PC_CONTRACT" --out "$PC_OUT")
+        if [ -n "$PC_AGENT" ]; then args+=(--agent "$PC_AGENT"); fi
+        if [ "$PC_SUMMARY" = "true" ]; then args+=(--summary); fi
+        set +e
+        node "$GITHUB_ACTION_PATH/bin/plumbcheck.js" "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -eq 0 ]; then echo "passed=true" >> "$GITHUB_OUTPUT"; else echo "passed=false" >> "$GITHUB_OUTPUT"; fi
+        if [ "$code" -eq 1 ]; then echo "::error title=PlumbCheck::Agent regression caught. Open the job summary or the $PC_OUT artifact for evidence."; fi
+        exit 0
+    - name: Upload evidence
+      if: always() && inputs.upload == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.out }}
+        if-no-files-found: ignore
+    - name: Fail on regression
+      if: steps.run.outputs.exit-code == '2' || (steps.run.outputs.exit-code == '1' && inputs.fail-on-regression == 'true')
+      shell: bash
+      run: exit ${{ steps.run.outputs.exit-code }}
