@@ -5,7 +5,6 @@ import { readFile, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 import { version as moduleVersion } from '../src/version.js';
 import { toHtml, runSuite } from '../src/index.js';
 import { loadExamples } from '../src/studio.js';
@@ -46,20 +45,25 @@ test('saved reports and Studio show the release version', async () => {
   assert.ok(!html.includes('/*__VERSION__*/'));
 });
 
-test('the bundled plugin control server inlines the same version', async t => {
+test('the bundled control server (plugin, app runtime, Claude extension) inlines the same version', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'plumbcheck-version-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const outfile = join(dir, 'control.cjs');
-  // Same options as scripts/build-plugin.mjs.
-  await build({ entryPoints: [fileURLToPath(new URL('bin/plumbcheck-control.js', root))], outfile, bundle: true, platform: 'node', target: 'node22', format: 'cjs', logLevel: 'silent' });
-  assert.ok((await readFile(outfile, 'utf8')).includes(`"${version}"`), 'control bundle carries the version');
+  const { bundleRuntime } = await import('../scripts/bundle-mcp.mjs');
+  await bundleRuntime(dir);
+  assert.ok((await readFile(join(dir, 'bin', 'plumbcheck-control.js'), 'utf8')).includes(`"${version}"`), 'control bundle carries the version');
+  assert.equal(JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')).version, version);
 });
 
 test('built copies, when present, match (dist/plugin and the staged desktop runtime)', async t => {
   const present = async path => stat(new URL(path, root)).then(() => true, () => false);
   let checked = 0;
   if (await present('dist/plugin/plumbcheck/plugin.json')) { checked++; assert.equal((await json('dist/plugin/plumbcheck/plugin.json')).version, version, 'run npm run plugin:build'); }
-  for (const copy of ['desktop/app', 'desktop/mcp-runtime']) {
+  if (await present('desktop/mcp-runtime/bin/plumbcheck-control.js')) {
+    checked++;
+    assert.ok((await text('desktop/mcp-runtime/bin/plumbcheck-control.js')).includes(`"${version}"`), 'desktop/mcp-runtime is stale: run npm --prefix desktop run stage');
+    assert.equal((await json('desktop/mcp-runtime/package.json')).version, version, 'desktop/mcp-runtime/package.json');
+  }
+  for (const copy of ['desktop/app']) {
     if (!(await present(`${copy}/src/version.js`))) continue;
     checked++;
     assert.ok((await text(`${copy}/src/version.js`)).includes(`'${version}'`), `${copy} is stale: run npm --prefix desktop run stage`);

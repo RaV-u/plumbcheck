@@ -98,7 +98,7 @@ export class Workspace {
   }
   summary() {
     if (this.failure) fail(this.failure, 503);
-    return structuredClone({ version: 1, projects: this.state.projects.map(({ contract, ...p }) => ({ ...p, cases: contract.cases.length })), connections: this.state.connections, runs: this.state.runs.map(({ report, ...r }) => r), persistentSecrets: this.vault.persistent });
+    return structuredClone({ version: 1, projects: this.state.projects.map(({ contract, history, ...p }) => ({ ...p, cases: contract.cases.length })), connections: this.state.connections, runs: this.state.runs.map(({ report, ...r }) => r), persistentSecrets: this.vault.persistent });
   }
   project(id) { return structuredClone(this.state.projects.find(p => p.id === id) ?? fail('Project not found.', 404)); }
   run(id) { if (this.failure) fail(this.failure, 503); return structuredClone(this.state.runs.find(r => r.id === id) ?? fail('Run not found.', 404)); }
@@ -112,6 +112,12 @@ export class Workspace {
       if (input.id && !p) fail('Project not found.', 404);
       if (p && input.revision !== p.revision) fail('This project changed. Reload before saving.', 409);
       if (!p) { if (s.projects.length >= 100) fail('Maximum 100 projects.'); p = { id: randomUUID(), revision: 0 }; s.projects.push(p); }
+      // Keep recent revisions (at most 20, and at most ~500 KB as stored) so a run can be traced back to the
+      // contract it tested without crowding the 50 MB workspace limit. Older ones are dropped first.
+      else {
+        p.history = [...(p.history || []), { revision: p.revision, name: p.name, task: p.task, contract: p.contract, contractHash: p.contractHash, updatedAt: p.updatedAt }].slice(-20);
+        while (p.history.length && Buffer.byteLength(JSON.stringify(p.history, null, 2)) > 500_000) p.history.shift();
+      }
       Object.assign(p, { name, task, contract, revision: p.revision + 1, contractHash: hash(contract), updatedAt: new Date().toISOString() });
       return p;
     });

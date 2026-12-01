@@ -222,9 +222,31 @@ export function startWorkspaceUI(scenarios, mountScenarioBuilder) {
   syncAction('sync-list', async () => { const snapshots = await api('sync/list', 'POST', {}); $('sync-snapshots').innerHTML = options(snapshots.map(s => ({ id: s.id, name: `${s.name} / revision ${s.revision} / ${s.sourceDevice} / ${new Date(s.createdAt).toLocaleString()}` })), 'Choose an immutable snapshot'); notice(`${snapshots.length} snapshots available. Your local projects are unchanged.`); });
   syncAction('sync-upload', async () => { if (!project) throw new Error('Open a saved project first.'); const result = await api('sync/upload', 'POST', { projectId: project.id, consent: $('sync-consent').checked, includeReport: $('sync-report').checked }); notice(`Uploaded immutable snapshot ${result.id}. API keys were excluded.`); });
   syncAction('sync-import', async () => { const result = await api('sync/import', 'POST', { snapshotId: $('sync-snapshots').value }); await refresh(); await loadProject(result.project.id); notice(result.note); });
-  if (typeof window.plumbcheckDesktop?.controlSetup === 'function') {
+  const assistant = window.plumbcheckDesktop;
+  if (typeof assistant?.assistantSetup === 'function') {
+    let setup = null;
+    const when = value => value ? new Date(value).toLocaleString() : 'never';
+    const render = () => {
+      const s = setup.status, call = s.lastAssistantCall;
+      $('assistant-status').textContent = `Connection ${s.bridgeLive ? 'live' : 'not running'} · workspace ${s.workspace} · connection key since ${when(s.connectionStartedAt)} · last assistant call: ${call ? `${call.tool} at ${when(call.at)}` : 'none yet'}`;
+      $('assistant-extension').disabled = !setup.claudeDesktop.extensionAvailable;
+      const connected = setup.claudeDesktop.configs.some(c => c.connected);
+      $('assistant-claude-note').textContent = connected ? 'PlumbCheck is in Claude’s settings. Restart Claude Desktop if its tools do not appear.' : 'Then restart Claude Desktop once. Nothing to edit by hand.';
+      $('assistant-claude-code').textContent = setup.snippets.claudeCode;
+      const snippet = setup.snippets[$('assistant-client').value];
+      $('assistant-client-file').textContent = `Add to ${snippet.file}:`;
+      $('control-config').textContent = snippet.json;
+    };
+    const load = async () => { setup = await assistant.assistantSetup(); render(); };
     $('control-setup').hidden = false;
-    $('control-setup').onclick = async () => { try { $('control-config').textContent = JSON.stringify(await window.plumbcheckDesktop.controlSetup(), null, 2); notice('Copy this configuration into a compatible MCP desktop client. Keep PlumbCheck open while using it.'); } catch (e) { notice(e.message, true); } };
+    $('control-setup').onclick = async () => { try { await load(); $('assistant-connect').hidden = false; } catch (e) { notice(e.message, true); } };
+    $('assistant-client').onchange = () => setup && render();
+    $('assistant-extension').onclick = async () => { try { await assistant.installExtension(); notice('Claude Desktop opened the PlumbCheck extension. Choose Install there.'); } catch (e) { notice(e.message, true); } };
+    $('assistant-claude-config').onclick = async () => {
+      try { const result = await assistant.connectClaudeConfig(); await load(); notice(`${result.restart} A backup of the previous settings was kept next to the file.`); }
+      catch (e) { notice(e.message, true); }
+    };
+    for (const button of document.querySelectorAll('[data-copy]')) button.onclick = async () => { try { await assistant.copyText($(button.dataset.copy).textContent); notice('Copied.'); } catch (e) { notice(e.message, true); } };
   }
   // Windows app only: an opt-out notice that links to the release page. Nothing is installed.
   const desktop = window.plumbcheckDesktop;

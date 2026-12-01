@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, join, dirname } from 'node:path';
+import { bundleRuntime, buildMcpb } from '../../scripts/bundle-mcp.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const app = resolve(root, 'desktop/app');
@@ -26,11 +27,11 @@ console.log(`Staged PlumbCheck ${pkg.version} with its local runtime and synthet
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('The Windows x64 desktop build requires Windows and an x64 Node.js runtime.');
 const helper = join(root, 'desktop', 'mcp-runtime');
 if (helper !== resolve(root, 'desktop/mcp-runtime')) throw new Error('Unexpected runtime directory.');
-// Start clean so files removed from the source tree cannot linger in the bundled runtime.
-await rm(helper, { recursive: true, force: true });
-await mkdir(helper, { recursive: true });
-for (const name of ['bin', 'src', 'web', 'package.json', 'LICENSE']) await cp(join(root, name), join(helper, name), { recursive: true });
-await cp(join(app, 'node_modules'), join(helper, 'node_modules'), { recursive: true });
+// Self-contained bundles (no node_modules): electron-builder drops node_modules from
+// extraResources, which once shipped a runtime that crashed before the MCP handshake.
+// bundleRuntime starts clean, so files removed from the source tree cannot linger.
+await bundleRuntime(helper);
+await buildMcpb(join(helper, 'plumbcheck.mcpb'));
 await cp(process.execPath, join(helper, 'node.exe'));
 let nodeLicense;
 for (const name of ['LICENSE', 'LICENSE.txt']) {

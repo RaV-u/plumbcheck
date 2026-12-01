@@ -7,7 +7,8 @@
   "scripts": {
     "stage": "node scripts/stage.mjs",
     "start": "npm run stage && electron app",
-    "build:win": "npm run stage && electron-builder --config electron-builder.json --win nsis zip --x64 --publish never",
+    "build:win": "npm run stage && electron-builder --config electron-builder.json --win nsis zip --x64 --publish never && npm run test:runtime",
+    "test:runtime": "node ../scripts/release-check.mjs --only-runtime --runtime ../dist/windows/win-unpacked/resources/mcp-runtime --mcpb ../dist/windows/win-unpacked/resources/mcp-runtime/plumbcheck.mcpb",
     "test:exe": "node scripts/check-exe.mjs"
   },
   "devDependencies": {

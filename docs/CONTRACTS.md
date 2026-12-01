@@ -16,7 +16,7 @@ PlumbCheck 1.0 and later accept `$schema` and ignore it. PlumbCheck 0.2 rejects 
 
 ## Policies
 
-`policies` is required; its optional `allow`, `deny`, and `requireApproval` fields are arrays of exact, case-sensitive tool names. No wildcards. Deny wins over allow. Tools absent from `allow` are blocked. Requiring approval does not implicitly allow a tool.
+`policies` is optional: without it, a case may call exactly the tools its own fixtures replay (anything else fails as `UNLISTED_TOOL`). Its optional `allow`, `deny`, and `requireApproval` fields are arrays of exact, case-sensitive tool names. No wildcards. Deny wins over allow. Tools absent from `allow` are blocked. Requiring approval does not implicitly allow a tool.
 
 Case `context.approvedTools` is supplied by the trusted test author. It is a fixture for an app approval decision, not a production approval implementation.
 

@@ -46,7 +46,7 @@ Cancellation aborts the model request and preserves a cancelled job. It does not
 
 ## Local storage and credentials
 
-Windows stores the workspace under `%APPDATA%/PlumbCheck`. Source Studio defaults to `~/.plumbcheck`; `PLUMBCHECK_HOME` overrides its directory. One process may own a workspace at a time. Preserve that directory when upgrading. Project/history JSON contains fixture data, so treat backups as private.
+The desktop app, source Studio and the assistant connection share one workspace: `%APPDATA%/PlumbCheck` on Windows, `~/Library/Application Support/PlumbCheck` on macOS, `~/.plumbcheck` elsewhere. `PLUMBCHECK_HOME` overrides it for Studio. A `~/.plumbcheck` workspace from older Studio builds is copied in once if the shared folder has none (the original stays). One process may own a workspace at a time. Preserve that directory when upgrading. Project/history JSON contains fixture data, so treat backups as private.
 
 Saved-workspace APIs require a private capability token as well as loopback/origin checks. Electron attaches the token in its dedicated session. Source Studio prints a private launch URL; its fragment is stored in that browser tab's session storage and removed from the address bar. Open that link when starting or restarting Studio. Public root HTML does not disclose the token. The older stateless synthetic examples/fixture-run endpoint remains separate from saved data and model access.
 

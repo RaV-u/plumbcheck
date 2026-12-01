@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "description": "Official MCP client compatibility checks; not a PlumbCheck runtime dependency.",
-  "scripts": { "test": "node --test check.mjs" },
+  "scripts": { "test": "node --test check.mjs control.mjs" },
   "devDependencies": { "@modelcontextprotocol/sdk": "1.32.2" }
 }

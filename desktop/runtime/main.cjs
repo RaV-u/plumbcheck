@@ -1,6 +1,7 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell, safeStorage, net } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell, safeStorage, net, clipboard } = require('electron');
 const path = require('node:path');
-const { writeFile } = require('node:fs/promises');
+const { writeFile, access } = require('node:fs/promises');
+const os = require('node:os');
 
 const args = process.argv.slice(app.isPackaged ? 1 : 2);
 let window, server, origin, creatingSetup = false;
@@ -24,7 +25,14 @@ async function start() {
   const { createUpdateChecker } = require('./updates.cjs');
   const directory = app.getPath('userData');
   const updates = createUpdateChecker({ fetch: (url, options) => net.fetch(url, { ...options, credentials: 'omit' }), settingsFile: path.join(directory, 'settings.json'), currentVersion: app.getVersion() });
-  server = await startStudio({ port: 0, workspaceDirectory: directory, vault: await createVault(directory, safeStorage), fetch: (url, options) => net.fetch(url, { ...options, credentials: 'omit' }) });
+  // Same folder as bridge.json and `plumbcheck studio`; a workspace from older CLI builds is copied in once.
+  server = await startStudio({ port: 0, workspaceDirectory: directory, vault: await createVault(directory, safeStorage), fetch: (url, options) => net.fetch(url, { ...options, credentials: 'omit' }), adoptWorkspace: path.join(os.homedir(), '.plumbcheck'), log: line => console.log(line) });
+  // Lets the assistant connection's plumbcheck_start_app find this install, wherever it was installed.
+  if (app.isPackaged) await writeFile(path.join(directory, 'app.json'), JSON.stringify({ executable: process.execPath, version: app.getVersion() }, null, 2)).catch(() => {});
+  const { claudeDesktopConfigFiles, controlEntry, connectionSnippets, mergeMcpServer, hasMcpServer } = await import('./assistants.mjs');
+  const runtime = path.join(app.isPackaged ? process.resourcesPath : path.dirname(app.getAppPath()), 'mcp-runtime');
+  const entry = controlEntry(runtime, path.join(directory, 'bridge.json'));
+  const mcpb = path.join(runtime, 'plumbcheck.mcpb');
   origin = `http://127.0.0.1:${server.address().port}`;
   window = new BrowserWindow({
     title: 'PlumbCheck', width: 1320, height: 940, minWidth: 420, minHeight: 620,
@@ -59,10 +67,36 @@ async function start() {
   const trusted = event => event.sender === window?.webContents && event.senderFrame === window.webContents.mainFrame && pageURL(event.senderFrame.url) === `${origin}/`;
   ipcMain.handle('plumbcheck:updates-status', event => { if (!trusted(event)) throw new Error('Invalid update request.'); return updates.status(); });
   ipcMain.handle('plumbcheck:updates-set-enabled', (event, enabled) => { if (!trusted(event)) throw new Error('Invalid update request.'); return updates.setEnabled(enabled); });
-  ipcMain.handle('plumbcheck:control-setup', event => {
+  ipcMain.handle('plumbcheck:assistant-setup', async event => {
     if (!trusted(event)) throw new Error('Invalid setup request.');
-    const runtime = path.join(app.isPackaged ? process.resourcesPath : path.dirname(app.getAppPath()), 'mcp-runtime');
-    return { mcpServers: { plumbcheck: { command: path.join(runtime, 'node.exe'), args: [path.join(runtime, 'bin', 'plumbcheck-control.js'), '--connect', path.join(directory, 'bridge.json')] } } };
+    const configs = await claudeDesktopConfigFiles();
+    const claudeConfigs = await Promise.all(configs.map(async file => ({ file, exists: await access(file).then(() => true, () => false), connected: await hasMcpServer(file) })));
+    return {
+      status: { bridgeLive: Boolean(server.control) && await access(server.bridgeFile).then(() => true, () => false), workspace: directory, connectionStartedAt: server.control?.startedAt ?? null, lastAssistantCall: server.control?.lastCall() ?? null },
+      claudeDesktop: { extensionAvailable: await access(mcpb).then(() => true, () => false), configs: claudeConfigs },
+      entry, snippets: connectionSnippets(entry),
+    };
+  });
+  ipcMain.handle('plumbcheck:install-extension', async event => {
+    if (!trusted(event)) throw new Error('Invalid setup request.');
+    // Opening the .mcpb hands it to Claude Desktop, which shows its own install dialog.
+    const error = await shell.openPath(mcpb);
+    if (error) throw new Error(`Could not open the extension (${error}). Is Claude Desktop installed? You can also drag ${mcpb} into Claude's Settings → Extensions.`);
+    return { opened: mcpb };
+  });
+  ipcMain.handle('plumbcheck:connect-claude-config', async event => {
+    if (!trusted(event)) throw new Error('Invalid setup request.');
+    const configs = await claudeDesktopConfigFiles();
+    const existing = [];
+    for (const file of configs) if (await access(file).then(() => true, () => false)) existing.push(file);
+    // Write every Claude install that exists (normally one); with none yet, create the standard file.
+    const results = [];
+    for (const file of existing.length ? existing : [configs[0]]) results.push(await mergeMcpServer(file, entry));
+    return { results, restart: 'Restart Claude Desktop (quit it from the tray icon, then open it) to load PlumbCheck.' };
+  });
+  ipcMain.handle('plumbcheck:copy-text', (event, value) => {
+    if (!trusted(event) || typeof value !== 'string' || value.length > 20000) throw new Error('Invalid copy request.');
+    clipboard.writeText(value); return true;
   });
   ipcMain.handle('plumbcheck:create-mcp-setup', async (event, request) => {
     if (!trusted(event)) throw new Error('Invalid setup request.');

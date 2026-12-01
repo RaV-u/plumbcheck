@@ -1,4 +1,4 @@
-# Troubleshoot Ollama connections
+# Troubleshooting
 
 ## Windows cannot verify Ollama
 
@@ -33,3 +33,13 @@ Android shows `Connected. Installed models: (none). Run a scenario to verify too
 **Likely cause**. A real model run has finished without making all the tool calls the scenario expects. The model may lack tool support or the task may leave the required call unclear. Check **Execution evidence** to see whether any calls were attempted.
 
 **Fix**. Select a model with tool support. Try the [synthetic order lookup scenario](../examples/ollama-mobile/order-check.json) with a task that tells the model to use the provided order lookup tool once for order `ORD-1042` and report the returned status. Run it with **Real model test** on Windows or **Run with Ollama** on Android. The planned-call check and model discovery cannot verify model tool use. [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling)
+
+## Claude Desktop shows "Connection closed" for PlumbCheck
+
+**Likely cause**. The assistant connection could not start. PlumbCheck 1.2.0's Windows installer shipped the connection runtime without its dependencies.
+
+**Fix**. Install PlumbCheck 1.3 or later, whose connection runtime is self-contained, then use **Workspace → Ask your assistant → Connect an AI assistant → Install the Claude extension** and restart Claude once. To see the real error, run the configured `command` and `args` from `claude_desktop_config.json` in a terminal: a broken install prints `PlumbCheck MCP runtime is incomplete (missing …)`.
+
+## The assistant says "PlumbCheck isn't running"
+
+Open the PlumbCheck app, or let the assistant call `plumbcheck_start_app`. If the app is open and the message persists, the app and the connection use different workspace folders: `plumbcheck_status` shows the folder the connection reads (`bridgeFile`), and the app logs `PlumbCheck workspace: <folder>` on start. Remove any `PLUMBCHECK_BRIDGE` or `PLUMBCHECK_HOME` setting that points elsewhere.

@@ -74,7 +74,7 @@
     "mobile:build": "node scripts/build-mobile.mjs",
     "mobile:preview": "node scripts/preview-mobile.mjs",
     "plugin:build": "node scripts/build-plugin.mjs",
-    "release:check": "node scripts/release-check.mjs",
+    "release:check": "node scripts/release-check.mjs --bundle",
     "version:set": "node scripts/set-version.mjs",
     "sbom": "node scripts/build-sbom.mjs",
     "check": "node bin/plumbcheck.js run examples/customer-support/safe.json",

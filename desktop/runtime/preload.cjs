@@ -1,7 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('plumbcheckDesktop', Object.freeze({
   createMcpSetup: (contractText, caseName) => ipcRenderer.invoke('plumbcheck:create-mcp-setup', { contractText, caseName }),
-  controlSetup: () => ipcRenderer.invoke('plumbcheck:control-setup'),
+  assistantSetup: () => ipcRenderer.invoke('plumbcheck:assistant-setup'),
+  installExtension: () => ipcRenderer.invoke('plumbcheck:install-extension'),
+  connectClaudeConfig: () => ipcRenderer.invoke('plumbcheck:connect-claude-config'),
+  copyText: value => ipcRenderer.invoke('plumbcheck:copy-text', String(value)),
   updateStatus: () => ipcRenderer.invoke('plumbcheck:updates-status'),
   setUpdateChecks: enabled => ipcRenderer.invoke('plumbcheck:updates-set-enabled', enabled === true),
 }));

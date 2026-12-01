@@ -1,10 +1,13 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { writeFile, unlink } from 'node:fs/promises';
+import { writeFile, unlink, mkdir } from 'node:fs/promises';
+import { replaceFile } from './replace-file.js';
 import { join } from 'node:path';
 import { Workspace, WorkspaceError, connectionConfig } from './workspace.js';
 import { runModelProject, discoverModels } from './model-agent.js';
 import { validateSuite } from './validation.js';
 import { syncRequest, syncURL } from './sync-client.js';
+import { createControlHost } from './control-host.js';
+import { adoptLegacyWorkspace, otherWorkspaces } from './paths.js';
 
 export async function jsonBody(req, limit = 1_200_000) {
   if (!req.headers['content-type']?.startsWith('application/json')) throw new WorkspaceError('Use application/json.', 415);
@@ -13,18 +16,52 @@ export async function jsonBody(req, limit = 1_200_000) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
+/**
+ * options.adopt: a legacy workspace folder to copy in once when `directory` has none yet
+ * (only the app's default location should pass it). options.log receives one line naming the opened workspace.
+ */
 export async function workspaceService(directory, options = {}) {
+  if (options.adopt) {
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const adopted = await adoptLegacyWorkspace(directory, options.adopt);
+    if (adopted.adopted) options.log?.(`PlumbCheck copied the existing workspace from ${adopted.from} (the original was left in place).`);
+  }
   const workspace = await Workspace.open(directory, { ...options, modelRunner: options.modelRunner || (args => runModelProject({ ...args, fetch: options.fetch })) });
+  options.log?.(`PlumbCheck workspace: ${workspace.directory}`);
   const token = randomBytes(32).toString('hex');
   const descriptorPath = join(directory, 'bridge.json');
+  const startedAt = new Date().toISOString();
+  const syncSettings = async () => {
+    const raw = await workspace.vault.get('sync');
+    if (!raw) throw new WorkspaceError('Pair this device with a relay first.');
+    return { ...JSON.parse(raw), fetch: options.fetch };
+  };
+  const sync = {
+    async list() { const settings = await syncSettings(); return syncRequest(settings.url, '/v1/snapshots', settings); },
+    async upload(body) {
+      if (body.consent !== true) throw new WorkspaceError('Review and authorize uploading fixture data first.');
+      const settings = await syncSettings();
+      const { history, ...p } = workspace.project(body.projectId);
+      const run = body.includeReport === true ? workspace.state.runs.find(r => r.projectId === p.id && r.report) : undefined;
+      const revision = run?.mode === 'imported' ? run.source?.contractRevision : run?.revision;
+      const context = revision && run.contractHash ? { contractRevision: revision, contractHash: run.contractHash } : null;
+      return syncRequest(settings.url, '/v1/snapshots', { ...settings, method: 'POST', body: { project: p, ...(run ? { report: run.report, ...(context ? { reportContext: context } : {}) } : {}) } });
+    },
+  };
+  const control = createControlHost(workspace, { directory: workspace.directory, startedAt, sync, otherWorkspaces: openIds => options.adopt ? otherWorkspaces(workspace.directory, [options.adopt], openIds) : Promise.resolve([]) });
   const authorized = req => {
     const got = Buffer.from(req.headers.authorization || '');
     const expected = Buffer.from(`Bearer ${token}`);
     return got.length === expected.length && timingSafeEqual(got, expected);
   };
   return {
-    workspace, descriptorPath, token,
-    async listen(port) { await writeFile(descriptorPath, JSON.stringify({ version: 1, url: `http://127.0.0.1:${port}`, token }), { mode: 0o600 }); },
+    workspace, descriptorPath, token, control,
+    async listen(port) {
+      // Write then rename, so a connection never reads a half-written file.
+      const temporary = `${descriptorPath}.${process.pid}.tmp`;
+      await writeFile(temporary, JSON.stringify({ version: 1, url: `http://127.0.0.1:${port}`, token, createdAt: startedAt, pid: process.pid }), { mode: 0o600 });
+      await replaceFile(temporary, descriptorPath);
+    },
     async close() { await workspace.close(); await unlink(descriptorPath).catch(e => { if (e.code !== 'ENOENT') throw e; }); },
     async handle(req, res, json) {
       const url = new URL(req.url, 'http://localhost');
@@ -39,19 +76,9 @@ export async function workspaceService(directory, options = {}) {
           await workspace.vault.set('sync', JSON.stringify({ url: relay, token: paired.token }));
           json(200, { paired: true, deviceId: paired.deviceId, url: relay }); return true;
         }
-        const raw = await workspace.vault.get('sync');
-        if (!raw) throw new WorkspaceError('Pair this device with a relay first.');
-        const settings = JSON.parse(raw);
-        settings.fetch = options.fetch;
-        if (url.pathname === '/api/sync/list') { json(200, await syncRequest(settings.url, '/v1/snapshots', settings)); return true; }
-        if (url.pathname === '/api/sync/upload') {
-          if (body.consent !== true) throw new WorkspaceError('Review and authorize uploading fixture data first.');
-          const p = workspace.project(body.projectId);
-          const run = body.includeReport === true ? workspace.state.runs.find(r => r.projectId === p.id && r.report) : undefined;
-          const revision = run?.mode === 'imported' ? run.source?.contractRevision : run?.revision;
-          const context = revision && run.contractHash ? { contractRevision: revision, contractHash: run.contractHash } : null;
-          json(200, await syncRequest(settings.url, '/v1/snapshots', { ...settings, method: 'POST', body: { project: p, ...(run ? { report: run.report, ...(context ? { reportContext: context } : {}) } : {}) } })); return true;
-        }
+        if (url.pathname === '/api/sync/list') { json(200, await sync.list()); return true; }
+        if (url.pathname === '/api/sync/upload') { json(200, await sync.upload(body)); return true; }
+        const settings = await syncSettings();
         if (url.pathname === '/api/sync/import') {
           if (!/^[a-f0-9-]{36}$/.test(body.snapshotId)) throw new WorkspaceError('Invalid snapshot ID.');
           const snapshot = await syncRequest(settings.url, `/v1/snapshots/${body.snapshotId}`, settings);
@@ -64,14 +91,7 @@ export async function workspaceService(directory, options = {}) {
         if (!authorized(req)) { json(401, { error: 'The assistant connection is not authorized.' }); return true; }
         if (req.method !== 'POST') { json(405, { error: 'Use POST.' }); return true; }
         const { tool, arguments: args = {} } = await jsonBody(req);
-        let result;
-        if (tool === 'plumbcheck_list_projects') result = workspace.summary().projects;
-        else if (tool === 'plumbcheck_validate_contract') { validateSuite(args.contract, { mode: args.mode === 'agent' ? 'agent' : 'planned' }); result = { valid: true }; }
-        else if (tool === 'plumbcheck_run_suite') result = await workspace.startRun({ ...args, mode: 'fixture' });
-        else if (tool === 'plumbcheck_get_run') result = workspace.run(args.runId);
-        else if (tool === 'plumbcheck_cancel_run') result = await workspace.cancel(args.runId);
-        else if (tool === 'plumbcheck_compare_runs') result = workspace.compare(args.left, args.right);
-        else throw new WorkspaceError('Unknown control tool.', 404);
+        const result = await control.call(tool, args);
         json(200, result); return true;
       }
       if (url.pathname === '/api/workspace' && req.method === 'GET') { json(200, workspace.summary()); return true; }

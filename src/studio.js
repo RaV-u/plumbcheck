@@ -10,11 +10,11 @@ export async function loadExamples() {
 }
 
 /** Local JSON-only runner: no command execution, uploads, telemetry, or live clients. */
-export async function startStudio({ port = 4173, workspaceDirectory, vault, modelRunner, fetch: transport } = {}) {
+export async function startStudio({ port = 4173, workspaceDirectory, vault, modelRunner, fetch: transport, adoptWorkspace, log } = {}) {
   const examples = await loadExamples();
   const initial = await runSuite(examples.regression);
   const html = (await toHtml(initial)).replace('data-studio="false"', 'data-studio="true"');
-  const service = workspaceDirectory ? await (await import('./workspace-http.js')).workspaceService(workspaceDirectory, { vault, modelRunner, fetch: transport }) : null;
+  const service = workspaceDirectory ? await (await import('./workspace-http.js')).workspaceService(workspaceDirectory, { vault, modelRunner, fetch: transport, adopt: adoptWorkspace, log }) : null;
   const server = createServer(async (req, res) => {
     const address = server.address();
     const expectedHost = `127.0.0.1:${address.port}`;
@@ -61,6 +61,8 @@ export async function startStudio({ port = 4173, workspaceDirectory, vault, mode
   catch (error) { await service?.close(); await new Promise(resolve => server.close(resolve)); throw error; }
   server.workspace = service?.workspace;
   server.workspaceToken = service?.token;
+  server.control = service?.control;
+  server.bridgeFile = service?.descriptorPath;
   server.uiURL = `http://127.0.0.1:${server.address().port}/${service ? `#auth=${service.token}` : ''}`;
   server.shutdown = async () => { await service?.close(); await new Promise(resolve => server.close(resolve)); };
   return server;
