@@ -30,6 +30,8 @@ Usage:
                   [--task <text>] [--base-url <url>] [--attack] [--min-pass-rate 1] [--out <dir>]
                   [--timeout <seconds per case, default 120>]
                                          Run real models several times and compare pass rates
+  plumbcheck control [--connect <bridge.json>]
+                                         MCP server that lets an AI assistant drive the running app or studio
   plumbcheck init [--force] [--no-workflow]
                                          Add a starter contract and GitHub workflow here
 
@@ -51,6 +53,8 @@ async function main() {
   if (!args.length || args.includes('--help') || args[0] === 'help') return console.log(help);
   if (args[0] === '--version') return console.log(JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version);
   const command = args.shift();
+  // The MCP Registry starts npm servers as `npx plumbcheck <args>`, so the control server is also a subcommand.
+  if (command === 'control') { process.argv.splice(2, 1); return import('./plumbcheck-control.js'); }
   if (!['run', 'demo', 'studio', 'init', 'record', 'attack', 'eval'].includes(command)) throw new Error(`Unknown command "${command}". Run with --help.`);
   if (command === 'record') return record(args);
   if (command === 'attack') return attack(args);

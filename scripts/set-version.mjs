@@ -33,6 +33,12 @@ for (const prefix of ['', 'desktop/']) {
     pending.set(prefix + name, `${JSON.stringify(json, null, 2)}\n`);
   }
 }
+// The MCP Registry entry names the npm version it installs.
+const server = JSON.parse(await readFile(resolve(root, 'server.json'), 'utf8'));
+server.version = version;
+for (const pkg of server.packages) pkg.version = version;
+pending.set('server.json', `${JSON.stringify(server, null, 2)}
+`);
 await rewrite('src/version.js', /export const version = '[^']*';/, `export const version = '${version}';`);
 await rewrite('plugins/plumbcheck/plugin.json', /("version": )"[^"]*"/, `$1"${version}"`);
 await rewrite('adapters/python/plumbcheck.py', /^__version__ = "[^"]*"$/m, `__version__ = "${version}"`);

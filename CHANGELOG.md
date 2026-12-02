@@ -4,6 +4,15 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-02
+
+### Added
+- **`plumbcheck control`**: the assistant connection (MCP control server) as a CLI subcommand, so `npx -y plumbcheck control` works without the desktop app next to `npx plumbcheck studio`.
+- **Official MCP Registry entry** `io.github.stepan4002/plumbcheck` (`server.json`, `mcpName` in package.json). `npm run version:set` keeps `server.json` in step with the package version.
+
+### Changed
+- README and ROADMAP: how to help (good first issues), the current plan after 1.3, and the shorter `npx -y plumbcheck control` command.
+
 ## [1.3.0] - 2026-12-02
 
 Connecting an AI assistant now takes one click, and the assistant can go from an empty workspace to a compared second revision without anyone editing JSON.
@@ -188,7 +197,8 @@ First tagged release. Preview: not production-ready; see [release gates](release
 - Hosted agents (n8n, Zapier, OpenAI Assistants) and remote MCP are not supported yet.
 - The Windows installer is unsigned; the Android APK is debug-signed.
 
-[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.3.1
 [1.3.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.3.0
 [1.2.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.2.0
 [1.1.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.1.0

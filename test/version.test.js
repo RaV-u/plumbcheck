@@ -22,6 +22,9 @@ test('every hand-maintained location carries the package.json version', async ()
   assert.equal((await json('desktop/package.json')).version, version, 'desktop/package.json');
   assert.equal((await json('desktop/package-lock.json')).packages[''].version, version, 'desktop/package-lock.json');
   assert.equal((await json('plugins/plumbcheck/plugin.json')).version, version, 'plugin.json');
+  const server = await json('server.json');
+  assert.deepEqual([server.version, ...server.packages.map(p => p.version)], [version, version], 'server.json (MCP Registry)');
+  assert.equal(server.name, (await json('package.json')).mcpName, 'server.json name matches package.json mcpName');
   assert.ok((await text('adapters/python/plumbcheck.py')).includes(`__version__ = "${version}"`), 'Python adapter');
   const gradle = (await text('android/app/build.gradle')).match(/versionCode (\d+); versionName '([^']*)'/);
   assert.equal(gradle?.[2], version, 'Android versionName');

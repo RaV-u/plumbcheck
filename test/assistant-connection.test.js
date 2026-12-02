@@ -158,3 +158,11 @@ test('a sparse cases array is still rejected', async () => {
   // eslint-disable-next-line no-sparse-arrays
   assert.throws(() => validateSuite({ version: 1, name: 'x', cases: [, ok] }), /case must be an object/);
 });
+
+test('`plumbcheck control` starts the same MCP control server (the MCP Registry runs `npx plumbcheck control`)', async () => {
+  const cli = fileURLToPath(new URL('../bin/plumbcheck.js', import.meta.url));
+  const { tools } = await smokeTest(cli, { args: ['control'] });
+  assert.ok(tools.includes('plumbcheck_status') && tools.includes('plumbcheck_get_reference'), tools.join());
+  const server = JSON.parse(await readFile(new URL('../server.json', import.meta.url), 'utf8'));
+  assert.deepEqual(server.packages[0].packageArguments.map(a => a.value), ['control'], 'the registry entry passes the subcommand');
+});

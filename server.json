@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.stepan4002/plumbcheck",
+  "title": "PlumbCheck",
+  "description": "Let your AI assistant write, run and explain tool-call tests for AI agents with PlumbCheck.",
+  "repository": {
+    "url": "https://github.com/stepan4002/plumbcheck",
+    "source": "github"
+  },
+  "websiteUrl": "https://stepan4002.github.io/plumbcheck/",
+  "version": "1.3.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "plumbcheck",
+      "version": "1.3.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "control"
+        }
+      ]
+    }
+  ]
+}
