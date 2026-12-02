@@ -69,7 +69,7 @@ test('acceptance: an assistant goes from schema to a compared second revision th
   broken.version = 3; broken.cases[0].calls[0].arguments = 'ORD-1042'; broken.cases[0].expect.results[0].call = 9;
   const problems = await call('plumbcheck_validate_contract', { contract: broken });
   assert.equal(problems.valid, false);
-  assert.deepEqual(problems.errors.map(e => e.path), ['/version', '/cases/0/calls/0', '/cases/0/expect/results/0']);
+  assert.deepEqual(problems.errors.map(e => e.path), ['/version', '/cases/0/calls/0/arguments', '/cases/0/expect/results/0']);
   assert.equal((await call('plumbcheck_save_project', { contract: broken })).saved, false);
 
   const first = await call('plumbcheck_save_project', { contract: draft.contract, name: draft.name, task: draft.task });
@@ -179,4 +179,18 @@ test('start_app opens the Windows app through explorer.exe (outside a Store app 
   assert.deepEqual(calls.map(c => [c.command, c.args]), [['/opt/PlumbCheck/PlumbCheck', []]]);
   calls = [];
   await assert.rejects(launchApp(app, { spawner: fake([explorer, app]), platform: 'win32', env: {} }), { code: 'not-installed', message: /could not be started \(ENOENT\)/ });
+});
+
+test('tools-only clients read the same reference text as the resources', async t => {
+  const { bridge } = await app(t);
+  const { client, call } = await connect(t, bridge);
+  for (const [topic, uri] of [['contract-schema', 'plumbcheck://schema/contract'], ['contracts-guide', 'plumbcheck://docs/contracts'], ['mcp-guide', 'plumbcheck://docs/mcp']]) {
+    const viaTool = await call('plumbcheck_get_reference', { topic });
+    const viaResource = (await client.readResource({ uri })).contents[0];
+    assert.equal(viaTool.text, viaResource.text, topic); assert.equal(viaTool.mimeType, viaResource.mimeType, topic);
+  }
+  const example = await call('plumbcheck_get_reference', { topic: 'example', example: 'customer-support.safe' });
+  assert.equal(JSON.parse(example.text).name, JSON.parse((await client.readResource({ uri: 'plumbcheck://examples/customer-support.safe' })).contents[0].text).name);
+  await assert.rejects(call('plumbcheck_get_reference', { topic: 'example' }), /plumbcheck_list_examples/);
+  await assert.rejects(call('plumbcheck_get_reference', { topic: 'example', example: 'nope' }), /No example named "nope"/);
 });

@@ -223,14 +223,14 @@ export function createContractValidator() {
     for (const item of Object.values(value)) noMatchers(item, label, depth + 1);
   }
 
-  function call(value, label, fixture = false) {
+  // `field` lets the collecting validator report each problem at the field's own JSON pointer (/tool, /arguments, /result).
+  function call(value, label, fixture = false, field = (_, step) => step()) {
     keys(value, fixture ? ['tool', 'arguments', 'result'] : ['tool', 'arguments'], label);
-    requireValue(typeof value.tool === 'string' && value.tool.length > 0, `${label}.tool is required`);
-    requireValue(object(value.arguments) && !isMatcher(value.arguments), `${label}.arguments must be an object`);
-    if (fixture) {
-      requireValue(own(value, 'result'), `${label}.result is required`);
-      matcherTree(value.arguments, `${label}.arguments`);
-    } else noMatchers(value.arguments, `${label}.arguments`);
+    field('/tool', () => requireValue(typeof value.tool === 'string' && value.tool.length > 0, `${label}.tool is required`));
+    const argumentsObject = object(value.arguments) && !isMatcher(value.arguments);
+    field('/arguments', () => requireValue(argumentsObject, `${label}.arguments must be an object`));
+    if (fixture) field('/result', () => requireValue(own(value, 'result'), `${label}.result is required`));
+    if (argumentsObject) field('/arguments', () => fixture ? matcherTree(value.arguments, `${label}.arguments`) : noMatchers(value.arguments, `${label}.arguments`));
   }
 
   function depthOf(value, depth = 0) {
@@ -316,10 +316,10 @@ export function createContractValidator() {
       names.add(c.name);
       if (own(c, 'description')) at(`${base}/description`, () => requireValue(typeof c.description === 'string', 'case description must be a string'));
       if (mode === 'planned' && at(`${base}/calls`, () => requireValue(Array.isArray(c.calls) && c.calls.length > 0, `${label}: calls must not be empty`))) {
-        c.calls.forEach((v, j) => at(`${base}/calls/${j}`, () => call(v, 'call')));
+        c.calls.forEach((v, j) => at(`${base}/calls/${j}`, () => call(v, 'call', false, (sub, step) => at(`${base}/calls/${j}${sub}`, step))));
       }
       if (at(`${base}/fixtures`, () => requireValue(Array.isArray(c.fixtures), `${label}: fixtures must be an array`))) {
-        c.fixtures.forEach((v, j) => at(`${base}/fixtures/${j}`, () => call(v, 'fixture', true)));
+        c.fixtures.forEach((v, j) => at(`${base}/fixtures/${j}`, () => call(v, 'fixture', true, (sub, step) => at(`${base}/fixtures/${j}${sub}`, step))));
       }
       if (own(c, 'context') && at(`${base}/context`, () => keys(c.context, ['approvedTools'], 'context'))) {
         if (own(c.context, 'approvedTools')) at(`${base}/context/approvedTools`, () => strings(c.context.approvedTools, 'context.approvedTools'));

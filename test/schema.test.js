@@ -103,7 +103,7 @@ test('validateSuite.errors reports every problem at once with JSON-pointer paths
   const s = suite();
   s.version = 2; s.cases[0].calls[0].arguments = null; s.cases[0].expect = { results: [{ call: 0, path: 1, equals: 0 }] };
   const errors = validateSuite.errors(s);
-  assert.deepEqual(errors.map(e => e.path), ['/version', '/cases/0/calls/0', '/cases/0/expect/results/0']);
+  assert.deepEqual(errors.map(e => e.path), ['/version', '/cases/0/calls/0/arguments', '/cases/0/expect/results/0']);
   assert.ok(errors.every(e => typeof e.message === 'string' && !e.message.startsWith('Invalid suite')));
   assert.deepEqual(validateSuite.errors(suite()), []);
   assert.throws(() => validateSuite(s), /Invalid suite: version must be 1/, 'the throwing form still reports the first problem');

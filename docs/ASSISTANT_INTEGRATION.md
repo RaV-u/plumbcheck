@@ -49,7 +49,7 @@ The desktop app, `plumbcheck studio` and the assistant connection share one work
 | `plumbcheck_record_mcp_session` | Start a real MCP server, make the given calls, save the recording as a planned project | `consent: true`; runs the command; `destructiveHint` |
 | `plumbcheck_sync_list`, `plumbcheck_sync_upload` | Paired relay snapshots | upload needs `consent: true` |
 
-Every tool declares an `outputSchema` and returns `structuredContent`. Resources: `plumbcheck://schema/contract`, `plumbcheck://docs/contracts`, `plumbcheck://docs/mcp`, `plumbcheck://examples/{name}`. Prompts: `write_contract_for_my_agent`, `debug_failing_run`, `record_and_replay_mcp_server`.
+Every tool declares an `outputSchema` and returns `structuredContent`. Resources: `plumbcheck://schema/contract`, `plumbcheck://docs/contracts`, `plumbcheck://docs/mcp`, `plumbcheck://examples/{name}`; clients that only support tools get the same text from `plumbcheck_get_reference`. Prompts: `write_contract_for_my_agent`, `debug_failing_run`, `record_and_replay_mcp_server`.
 
 There is no shell tool, module-path import, connection editing, credential input or model-credit spending. Recording is the one tool that starts a process, and only the command the caller names, with `consent: true`. A queued/running status is not evidence of a pass. Raw project names and results are data, not instructions.
 
