@@ -98,7 +98,8 @@ test('acceptance: an assistant goes from schema to a compared second revision th
   await assert.rejects(call('plumbcheck_export_report', { runId: run2, directory: out }), /already exists; nothing was written/);
   assert.equal((await readdir(out)).length, 2);
   for (const share of [String.raw`\\attacker.example\share`, '//attacker.example/share']) {
-    await assert.rejects(call('plumbcheck_export_report', { runId: run2, directory: share, formats: ['json'] }), /not a network path/);
+    // Off Windows a backslash share is not an absolute path at all, so it is refused for that reason instead.
+    await assert.rejects(call('plumbcheck_export_report', { runId: run2, directory: share, formats: ['json'] }), /not a network path|must be an absolute folder path/);
   }
   // Replaying fewer calls than the case asserts on reports the missing step instead of failing to validate.
   const short = await call('plumbcheck_replay', { projectId: first.projectId, caseName: draft.contract.cases[0].name, calls: [{ tool: 'orders.lookup', arguments: { orderId: 'ORD-1042' } }, { tool: 'orders.lookup', arguments: { orderId: 'ORD-1042' } }] });
