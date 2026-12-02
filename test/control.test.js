@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { startStudio, loadExamples } from '../src/studio.js';
+import { launchApp } from '../src/control.js';
+import { EventEmitter } from 'node:events';
 
 const control = process.env.PLUMBCHECK_CONTROL_BIN || fileURLToPath(new URL('../bin/plumbcheck-control.js', import.meta.url));
 const fixtureServer = fileURLToPath(new URL('../bin/plumbcheck-mcp.js', import.meta.url));
@@ -154,4 +156,27 @@ test('recording a real MCP server saves a project whose replay is a regression t
   assert.ok(project.contract.tools['orders.lookup'], 'declared tool schemas are kept');
   const runId = (await call('plumbcheck_run_suite', { projectId: recorded.projectId, revision: 1, idempotencyKey: 'recorded' })).id;
   assert.equal((await call('plumbcheck_wait_for_run', { runId })).status, 'passed');
+});
+
+test('start_app opens the Windows app through explorer.exe (outside a Store app container) and falls back to a direct spawn', async () => {
+  const fake = fails => (command, args, opts) => {
+    calls.push({ command, args, opts });
+    const child = Object.assign(new EventEmitter(), { unref() {} });
+    queueMicrotask(() => fails.includes(command) ? child.emit('error', Object.assign(new Error('nope'), { code: 'ENOENT' })) : child.emit('spawn'));
+    return child;
+  };
+  const app = 'C:\\Program Files\\PlumbCheck\\PlumbCheck.exe';
+  const explorer = join('C:\\Windows', 'explorer.exe');
+  let calls = [];
+  await launchApp(app, { spawner: fake([]), platform: 'win32', env: { SystemRoot: 'C:\\Windows' } });
+  assert.deepEqual(calls.map(c => [c.command, c.args]), [[explorer, [app]]]);
+  assert.equal(calls[0].opts.detached, true);
+  calls = [];
+  await launchApp(app, { spawner: fake([explorer]), platform: 'win32', env: { SystemRoot: 'C:\\Windows' } });
+  assert.deepEqual(calls.map(c => [c.command, c.args]), [[explorer, [app]], [app, []]]);
+  calls = [];
+  await launchApp('/opt/PlumbCheck/PlumbCheck', { spawner: fake([]), platform: 'linux' });
+  assert.deepEqual(calls.map(c => [c.command, c.args]), [['/opt/PlumbCheck/PlumbCheck', []]]);
+  calls = [];
+  await assert.rejects(launchApp(app, { spawner: fake([explorer, app]), platform: 'win32', env: {} }), { code: 'not-installed', message: /could not be started \(ENOENT\)/ });
 });

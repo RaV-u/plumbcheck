@@ -95,6 +95,24 @@ export async function findApp(env = process.env, workspace = defaultWorkspaceDir
   return null;
 }
 
+/**
+ * Start the desktop app detached. On Windows it goes through explorer.exe: a child of a Microsoft Store app
+ * (Claude Desktop) shares its file-system virtualization and would open a hidden copy of %APPDATA%\PlumbCheck,
+ * while explorer starts it from the user's own shell, like the Start menu. A direct spawn is the fallback.
+ */
+export async function launchApp(app, { spawner = spawn, platform = process.platform, env = process.env } = {}) {
+  const start = (command, args) => new Promise((resolve, reject) => {
+    const child = spawner(command, args, { detached: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('spawn', () => { child.unref(); resolve(); });
+  });
+  if (platform === 'win32') {
+    try { return await start(join(env.SystemRoot || 'C:\\Windows', 'explorer.exe'), [app]); } catch { /* no shell to hand it to; start it directly */ }
+  }
+  try { await start(app, []); }
+  catch (error) { throw new BridgeError(`PlumbCheck could not be started (${error.code || error.message}).`, 'not-installed'); }
+}
+
 const exampleFiles = async () => {
   const out = [];
   for (const folder of (await readdir(join(root, 'examples'), { withFileTypes: true })).filter(e => e.isDirectory()).map(e => e.name).sort()) {
@@ -148,11 +166,7 @@ export function createControlServer(call, options = {}) {
           const app = await findApp();
           // A hidden headless Studio would hold the workspace lock and stop the desktop app from opening, so only the app is started.
           if (!app) throw new BridgeError("The PlumbCheck desktop app was not found. Install it from https://github.com/stepan4002/plumbcheck/releases, or run `npx plumbcheck studio` in a terminal and keep it open.", 'not-installed');
-          await new Promise((resolve, reject) => {
-            const child = spawn(app, [], { detached: true, stdio: 'ignore' });
-            child.once('error', error => reject(new BridgeError(`PlumbCheck could not be started (${error.code || error.message}).`, 'not-installed')));
-            child.once('spawn', () => { child.unref(); resolve(); });
-          });
+          await launchApp(app);
         });
         await launch();
         const deadline = Date.now() + timeoutSeconds * 1000;
