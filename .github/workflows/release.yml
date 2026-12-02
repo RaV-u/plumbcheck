@@ -214,12 +214,25 @@ jobs:
         run: |
           major="v${VERSION%%.*}"
           # git/ref (singular) is an exact match; git/refs/tags/v1 would also match v1.0.0.
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$major" > /dev/null 2>&1; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$major" --jq .object.sha 2> /dev/null || true)
+          if [ "$current" = "$GITHUB_SHA" ]; then echo "$major already points at $GITHUB_SHA"; exit 0; fi
+          if [ -n "$current" ]; then
+            move=(api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" -f sha="$GITHUB_SHA" -F force=true)
           else
-            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$major" -f sha="$GITHUB_SHA" > /dev/null
+            move=(api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$major" -f sha="$GITHUB_SHA")
           fi
-          echo "$major -> $GITHUB_SHA"
+          if gh "${move[@]}" > /dev/null 2> move-error.txt; then echo "$major -> $GITHUB_SHA"; exit 0; fi
+          cat move-error.txt
+          # The "release tags" ruleset lets only admins move v* tags. Leave that protection in place and hand the
+          # one command to the maintainer instead of failing, so the npm job still publishes.
+          if grep -q 'protected ref' move-error.txt; then
+            command="gh api -X PATCH repos/$GITHUB_REPOSITORY/git/refs/tags/$major -f sha=$GITHUB_SHA -F force=true"
+            [ -n "$current" ] || command="gh api -X POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/$major -f sha=$GITHUB_SHA"
+            echo "::warning::The tag ruleset blocked moving $major. As a repository admin, run: $command"
+            printf '### Move %s by hand\n\nThe tag ruleset only lets admins move `%s`. Run:\n\n```\n%s\n```\n' "$major" "$major" "$command" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit 1
 
   npm:
     needs: [verify, release]
