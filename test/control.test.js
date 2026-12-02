@@ -69,7 +69,7 @@ test('acceptance: an assistant goes from schema to a compared second revision th
   broken.version = 3; broken.cases[0].calls[0].arguments = 'ORD-1042'; broken.cases[0].expect.results[0].call = 9;
   const problems = await call('plumbcheck_validate_contract', { contract: broken });
   assert.equal(problems.valid, false);
-  assert.deepEqual(problems.errors.map(e => e.path), ['/version', '/cases/0/calls/0', '/cases/0/expect/results/0']);
+  assert.deepEqual(problems.errors.map(e => e.path), ['/version', '/cases/0/calls/0/arguments', '/cases/0/expect/results/0']);
   assert.equal((await call('plumbcheck_save_project', { contract: broken })).saved, false);
 
   const first = await call('plumbcheck_save_project', { contract: draft.contract, name: draft.name, task: draft.task });
