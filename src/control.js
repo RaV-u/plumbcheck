@@ -123,6 +123,15 @@ const exampleFiles = async () => {
   return out;
 };
 
+// One reader for the plumbcheck:// resources and plumbcheck_get_reference, so tools-only clients get the same text.
+const REFERENCE_FILES = { 'contract-schema': [['schema', 'contract-v1.schema.json'], 'application/schema+json'], 'contracts-guide': [['docs', 'CONTRACTS.md'], 'text/markdown'], 'mcp-guide': [['docs', 'MCP.md'], 'text/markdown'] };
+async function reference(topic, example) {
+  if (topic !== 'example') { const [path, mimeType] = REFERENCE_FILES[topic]; return { mimeType, text: await readFile(join(root, ...path), 'utf8') }; }
+  const found = (await exampleFiles()).find(e => e.name === example);
+  if (!found) throw new BridgeError(example ? `No example named "${example}". Call plumbcheck_list_examples.` : 'Pass "example" with a name from plumbcheck_list_examples.', 'not-found');
+  return { mimeType: 'application/json', text: JSON.stringify(found.contract, null, 2) };
+}
+
 const id = z.string().uuid();
 const loose = shape => z.looseObject(shape);
 const json = z.record(z.string(), z.unknown());
@@ -142,7 +151,7 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: fal
  */
 export function createControlServer(call, options = {}) {
   const bridgeFile = options.bridgeFile ?? defaultBridgeFile();
-  const server = new McpServer({ name: 'plumbcheck', title: 'PlumbCheck', version }, { maxToolInputElements: 200000, instructions: 'PlumbCheck tests what AI agents do with tools. Contracts are JSON (read the plumbcheck://schema/contract resource and plumbcheck://docs/contracts). Typical flow: draft or write a contract, plumbcheck_validate_contract (fix every reported error), plumbcheck_save_project, plumbcheck_run_suite, plumbcheck_wait_for_run, plumbcheck_explain_run. Nothing here spends model credits.' });
+  const server = new McpServer({ name: 'plumbcheck', title: 'PlumbCheck', version }, { maxToolInputElements: 200000, instructions: 'PlumbCheck tests what AI agents do with tools. Contracts are JSON (read the plumbcheck://schema/contract resource and plumbcheck://docs/contracts, or call plumbcheck_get_reference if resources are unavailable). Typical flow: draft or write a contract, plumbcheck_validate_contract (fix every reported error), plumbcheck_save_project, plumbcheck_run_suite, plumbcheck_wait_for_run, plumbcheck_explain_run. Nothing here spends model credits.' });
   const relay = (tool, readOnly) => args => call(tool, args, { readOnly });
   const status = async () => {
     try { return { ...await call('plumbcheck_status', {}, { readOnly: true }), bridgeFile }; }
@@ -181,7 +190,7 @@ export function createControlServer(call, options = {}) {
       z.object({ projects: z.array(loose({ id: z.string(), name: z.string(), revision: z.number() })) }), relay('plumbcheck_list_projects', true)],
     plumbcheck_get_project: ['Read a saved project: its full contract (including fixtures), instructions and metadata, for the current or an earlier kept revision.', { projectId: id, revision: z.number().int().positive().optional() }, RO,
       loose({ id: z.string(), name: z.string(), revision: z.number(), contract: json }), relay('plumbcheck_get_project', true)],
-    plumbcheck_validate_contract: ['Check a contract without saving or running it. Returns every problem at once as { path (JSON pointer), message }, so you can fix them all in one pass. Format: resource plumbcheck://schema/contract and plumbcheck://docs/contracts. Mode is detected (cases with "calls" are planned; cases with "input" are agent mode) unless given.', { contract: json, mode: z.enum(['planned', 'agent']).optional() }, RO,
+    plumbcheck_validate_contract: ['Check a contract without saving or running it. Returns every problem at once as { path (JSON pointer), message }, so you can fix them all in one pass. Format: resource plumbcheck://schema/contract and plumbcheck://docs/contracts (or plumbcheck_get_reference). Mode is detected (cases with "calls" are planned; cases with "input" are agent mode) unless given.', { contract: json, mode: z.enum(['planned', 'agent']).optional() }, RO,
       z.object(validation), async ({ contract, mode }) => checkContract(contract, mode)],
     plumbcheck_draft_contract_from_description: ['Build a valid draft contract from a structured description of one tool call: the tool the agent should use, its expected arguments, the simulated response, an optional rule it must not break (forbidden tool, approval it does not have, or an injected instruction) and text the final answer should contain. Does not save; pass the result to plumbcheck_save_project.', {
       name: z.string().min(1).max(200), task: z.string().min(1).max(12000), tool: z.string().min(1).max(128),
@@ -202,9 +211,11 @@ export function createControlServer(call, options = {}) {
     }, WRITE, loose({ saved: z.boolean(), projectId: z.string().optional(), revision: z.number().optional(), errors: z.array(problem).optional() }), relay('plumbcheck_save_project', false)],
     plumbcheck_delete_project: ['Permanently delete a saved project and its kept revisions (run history stays). Requires confirm: true and the exact project name.', { projectId: id, name: z.string().min(1).max(200), confirm: z.literal(true) }, { ...WRITE, destructiveHint: true },
       loose({ deleted: z.boolean(), projectId: z.string() }), relay('plumbcheck_delete_project', false)],
-    plumbcheck_list_examples: ['List the bundled example contracts (name, title, mode, case count). Read one with the resource plumbcheck://examples/{name}.', {}, RO,
+    plumbcheck_list_examples: ['List the bundled example contracts (name, title, mode, case count). Read one with the resource plumbcheck://examples/{name} or plumbcheck_get_reference.', {}, RO,
       z.object({ examples: z.array(loose({ name: z.string(), title: z.string(), mode: z.string(), cases: z.number() })) }),
       async () => ({ examples: (await exampleFiles()).map(e => ({ name: e.name, title: e.contract.name, description: e.contract.description ?? '', mode: contractMode(e.contract), cases: e.contract.cases.length, uri: `plumbcheck://examples/${e.name}` })) })],
+    plumbcheck_get_reference: ['Read PlumbCheck reference material as text: the contract JSON Schema, the contract-writing guide, the MCP guide, or a bundled example (pass its name from plumbcheck_list_examples). Same content as the plumbcheck:// resources, for clients that only support tools.', { topic: z.enum(['contract-schema', 'contracts-guide', 'mcp-guide', 'example']), example: z.string().min(1).max(200).optional() }, RO,
+      z.object({ topic: z.string(), mimeType: z.string(), text: z.string() }), async ({ topic, example }) => ({ topic, ...await reference(topic, example) })],
     plumbcheck_create_from_example: ['Save a bundled example contract as a new project.', { example: z.string().min(1).max(200), name: z.string().min(1).max(200).optional() }, WRITE,
       loose({ saved: z.boolean(), projectId: z.string().optional(), revision: z.number().optional() }), async ({ example, name }) => {
         const found = (await exampleFiles()).find(e => e.name === example) ?? (() => { throw new BridgeError(`No example named "${example}". Call plumbcheck_list_examples.`, 'not-found'); })();
@@ -275,20 +286,16 @@ export function createControlServer(call, options = {}) {
     });
   }
 
-  const text = (uri, mimeType, body) => ({ contents: [{ uri: uri.href, mimeType, text: body }] });
+  const text = (uri, { mimeType, text: body }) => ({ contents: [{ uri: uri.href, mimeType, text: body }] });
   server.registerResource('contract-schema', 'plumbcheck://schema/contract', { title: 'PlumbCheck contract JSON Schema', mimeType: 'application/schema+json' },
-    async uri => text(uri, 'application/schema+json', await readFile(join(root, 'schema', 'contract-v1.schema.json'), 'utf8')));
+    async uri => text(uri, await reference('contract-schema')));
   server.registerResource('contracts-guide', 'plumbcheck://docs/contracts', { title: 'Writing PlumbCheck contracts', mimeType: 'text/markdown' },
-    async uri => text(uri, 'text/markdown', await readFile(join(root, 'docs', 'CONTRACTS.md'), 'utf8')));
+    async uri => text(uri, await reference('contracts-guide')));
   server.registerResource('mcp-guide', 'plumbcheck://docs/mcp', { title: 'PlumbCheck and MCP', mimeType: 'text/markdown' },
-    async uri => text(uri, 'text/markdown', await readFile(join(root, 'docs', 'MCP.md'), 'utf8')));
+    async uri => text(uri, await reference('mcp-guide')));
   server.registerResource('example', new ResourceTemplate('plumbcheck://examples/{name}', {
     list: async () => ({ resources: (await exampleFiles()).map(e => ({ uri: `plumbcheck://examples/${e.name}`, name: e.name, title: e.contract.name, mimeType: 'application/json' })) }),
-  }), { title: 'Example contract', mimeType: 'application/json' }, async (uri, { name }) => {
-    const found = (await exampleFiles()).find(e => e.name === name);
-    if (!found) throw new Error(`No example named "${name}".`);
-    return text(uri, 'application/json', JSON.stringify(found.contract, null, 2));
-  });
+  }), { title: 'Example contract', mimeType: 'application/json' }, async (uri, { name }) => text(uri, await reference('example', name)));
 
   const prompt = (name, title, description, argsSchema, body) => server.registerPrompt(name, { title, description, argsSchema }, args => ({ messages: [{ role: 'user', content: { type: 'text', text: body(args) } }] }));
   prompt('write_contract_for_my_agent', 'Write a contract for my agent', 'Turn a description of your agent, its tools and its rules into a saved, passing PlumbCheck test.', { agent: z.string().describe('What the agent does, which tools it has, and what it must never do') }, ({ agent }) =>

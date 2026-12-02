@@ -13,6 +13,7 @@ Connecting an AI assistant now takes one click, and the assistant can go from an
 - **Connection errors say what to do.** Instead of a raw `ENOENT … bridge.json` or `fetch failed`, the messages now read "PlumbCheck isn't running", "was closed or restarted" (after one reread and retry), "rotated its connection token", or name the invalid descriptor field (never the token). A bridge file left by a crashed app is detected from its process id.
 
 ### Added
+- **`plumbcheck_get_reference`** returns the contract schema, the guides or an example as text, the same content as the `plumbcheck://` resources, for assistants whose connection passes tools but not resources (for example the claude.ai remote-device link).
 - **Claude Desktop Extension** (`plumbcheck.mcpb`, built by `desktop:build` and `plugin:build`): install it with a double-click, with no settings to fill in.
 - **"Connect an AI assistant" in the app.** Install the Claude extension, or add PlumbCheck to Claude's settings safely: only `mcpServers.plumbcheck` changes, invalid files are refused, a timestamped backup is kept, and the write is atomic. The screen also gives the Claude Code command and copyable snippets for Cursor, Windsurf and VS Code, and shows the connection status (live or not, workspace folder, key age, last assistant call).
 - **16 new assistant tools:**
