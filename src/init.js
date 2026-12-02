@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # @v1 follows 1.x releases. Pin a version tag (@v1.2.0) or a commit SHA for fully reproducible builds.
+      # @v1 follows 1.x releases. Pin a version tag (@v1.3.0) or a commit SHA for fully reproducible builds.
       - uses: stepan4002/plumbcheck@v1
         with:
           contract: ${contractPath}

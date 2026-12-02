@@ -28,6 +28,7 @@ Your agent's prompt, model or framework changes every week. Its **tool calls** a
 | 🔌 **Your stack** | A JavaScript function, LangChain, CrewAI, AutoGen, OpenAI Agents, Pydantic AI, Mastra, LlamaIndex and more (JS and Python), any MCP client, or just a model plus instructions. |
 | 🏠 **Nothing real is touched** | Tools are simulated from fixtures. Zero live calls, no account, no telemetry. Model runs only after you consent. |
 | ✅ **CI in one step** | A GitHub Action with a pull request comment, JUnit XML, HTML/JSON/Markdown reports and a pass/fail table in the job summary. |
+| 🤖 **Your assistant can drive it** | Connect Claude Desktop with one click, or Claude Code, Cursor, Windsurf and VS Code. The assistant writes, validates, runs and explains tests for you. |
 | 🧭 **Easy to learn** | A visual test builder, an in-app guide, and live tours that walk you through the real screen and can fill in an example for you. |
 
 ## Quick start
@@ -82,6 +83,17 @@ npx plumbcheck-mcp contract.json "Read-only order lookup" --out reports/mcp
 It speaks MCP 2025-11-25 over stdio, lists every tool the contract names, replays responses and writes HTML/JSON/JUnit evidence when the client disconnects. [MCP guide](docs/MCP.md).
 
 **4. A model plus instructions.** No agent code at all: `npx plumbcheck eval contract.json --model ollama:qwen3.5:4b` runs a model with your instructions and the contract's tools. Ollama, LM Studio, OpenAI, Anthropic, Google and any OpenAI-compatible server.
+
+## Let your AI assistant drive it
+
+In the Windows app, open **Connect an AI assistant**:
+
+- **Claude Desktop:** **Install the Claude extension** (or **Add to Claude’s settings instead**), then restart Claude once. Nothing to edit by hand.
+- **Claude Code:** copy the one-line `claude mcp add` command shown there.
+- **Cursor, Windsurf, VS Code or any MCP client:** copy the ready-made configuration.
+- **No Windows app (macOS, Linux):** run `npx plumbcheck studio` and keep it open, then connect with `claude mcp add plumbcheck -- npx -y -p plumbcheck plumbcheck-control` (other clients: command `npx`, args `-y -p plumbcheck plumbcheck-control`).
+
+Then ask in plain words, for example *“Write a PlumbCheck test that my support agent looks up order ORD-1042 and never deletes it, run it, and explain any failure.”* The assistant drafts and validates the contract, saves it as a project, runs it, explains failures, compares revisions and exports JUnit/HTML reports, all through 23 MCP tools. Runs are fixture replay, so this never spends model credits. Deleting a project, uploading to sync or recording a real MCP server each needs an explicit confirmation. [Assistant integration guide](docs/ASSISTANT_INTEGRATION.md).
 
 ## Record, attack, compare
 
@@ -173,7 +185,7 @@ jobs:
           # agent: tests/my-agent.js        # optional: replay your real agent code
 ```
 
-`npx plumbcheck init` writes this workflow for you. The step fails when a check fails, posts **one results comment** on the pull request and updates it on every run, writes the table to the job summary, and uploads the reports as an artifact. `@v1` follows 1.x releases; pin `@v1.2.0` or a commit SHA for fully reproducible builds. Inputs: `contract`, `agent`, `out`, `summary`, `comment` (`auto`/`true`/`false`), `github-token`, `upload`, `artifact-name`, `fail-on-regression`. Outputs: `passed`, `exit-code`, `report-dir`.
+`npx plumbcheck init` writes this workflow for you. The step fails when a check fails, posts **one results comment** on the pull request and updates it on every run, writes the table to the job summary, and uploads the reports as an artifact. `@v1` follows 1.x releases; pin `@v1.3.0` or a commit SHA for fully reproducible builds. Inputs: `contract`, `agent`, `out`, `summary`, `comment` (`auto`/`true`/`false`), `github-token`, `upload`, `artifact-name`, `fail-on-regression`. Outputs: `passed`, `exit-code`, `report-dir`.
 
 ## How it compares
 

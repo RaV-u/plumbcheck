@@ -4,9 +4,13 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 Connecting an AI assistant now takes one click, and the assistant can go from an empty workspace to a compared second revision without anyone editing JSON.
 
 ### Fixed
+- **Installing the Claude extension no longer leaves you at Windows’ “Select an app” dialog without a hint.** The app now says to choose Claude there, and **Show the extension file** opens its folder so it can be dragged into Claude’s Settings → Extensions.
+- **Dependencies:** `cross-spawn` 7.1.2 (GHSA-ghv9-86vm-4v8m) for the MCP SDK; the desktop build tools use `tar` 8.0.5. Neither `tar` nor the build tools ship in the app.
 - **`plumbcheck_start_app` from Claude Desktop (Microsoft Store) opened a hidden second workspace.** A process started by a Store app shares its file-system virtualization, so the app wrote to `%LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\PlumbCheck` instead of `%APPDATA%\PlumbCheck`. On Windows the app is now opened through `explorer.exe`, like the Start menu, with a direct start as the fallback.
 - **The Windows app's assistant connection crashed before the MCP handshake** (Claude Desktop showed only "Connection closed"). electron-builder dropped `node_modules` from the shipped runtime. The control and fixture servers are now single self-contained esbuild bundles. A broken install prints `PlumbCheck MCP runtime is incomplete (missing …). Reinstall PlumbCheck.` and exits non-zero, instead of crashing silently.
 - **The app, `plumbcheck studio` and the assistant connection now use one workspace folder** (`%APPDATA%\PlumbCheck` on Windows). Before, Studio used `~/.plumbcheck`, so an assistant could open an empty workspace. A Studio workspace from an older build is copied in once when the shared folder has none, and the opened folder is logged.
@@ -184,7 +188,8 @@ First tagged release. Preview: not production-ready; see [release gates](release
 - Hosted agents (n8n, Zapier, OpenAI Assistants) and remote MCP are not supported yet.
 - The Windows installer is unsigned; the Android APK is debug-signed.
 
-[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.3.0
 [1.2.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.2.0
 [1.1.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.1.0
 [1.0.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.1
