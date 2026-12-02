@@ -20,7 +20,7 @@ In the Windows app, open **Workspace → Ask your assistant → Connect an AI as
 
 The screen also shows whether the connection is live, the open workspace folder, when the connection key was issued, and the last assistant call.
 
-`npm run plugin:build` also writes `dist/plumbcheck.mcpb` (Claude Desktop supplies the Node.js runtime). From a source checkout, run `node bin/plumbcheck-control.js` (it finds `bridge.json` in the shared workspace folder by itself) or pass `--connect <bridge.json>`.
+`npm run plugin:build` also writes `dist/plumbcheck.mcpb` (Claude Desktop supplies the Node.js runtime). Without the desktop app, `npx -y plumbcheck control` starts the same server from npm (this is also what the [MCP Registry](https://registry.modelcontextprotocol.io) entry `io.github.stepan4002/plumbcheck` runs); keep `npx plumbcheck studio` open next to it. From a source checkout, run `node bin/plumbcheck-control.js` (it finds `bridge.json` in the shared workspace folder by itself) or pass `--connect <bridge.json>`.
 
 ## Workspace and connection file
 

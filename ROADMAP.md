@@ -2,6 +2,20 @@
 
 The goal is a useful agent testing tool that developers choose repeatedly. Popularity is an outcome to validate, not a release guarantee.
 
+## Now (after 1.3)
+
+What we are working on next. Items marked **help wanted** have a matching [good first issue](https://github.com/stepan4002/plumbcheck/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or are open for a pull request; ideas and votes go to [Discussions](https://github.com/stepan4002/plumbcheck/discussions).
+
+- [x] 1.3: one-click Claude Desktop extension, "Connect an AI assistant" screen, 23 assistant tools, shared workspace folder.
+- [ ] Listed in the official MCP Registry (`io.github.stepan4002/plumbcheck`, from 1.3.1).
+- [ ] Signed Windows builds (SignPath Foundation application pending).
+- [ ] Clearer drafts from `plumbcheck_draft_contract_from_description` (case names, documented deny/allow defaults). **help wanted**
+- [ ] More example contracts, starting with an email-triage agent. **help wanted**
+- [ ] Keyboard-only and screen-reader pass over the first-test builder and the connect screen. **help wanted**
+- [ ] A hosted-model benchmark run next to the local-model one (docs/BENCHMARK.md).
+
+The sections below are the earlier plans, kept for history.
+
 ## Windows, Android, AI integrations, and sync
 
 The founder's expanded direction is an independent Windows and Android app, with optional synced projects/results, multiple agent-platform adapters, provider APIs and local models, and plugins that let a user ask Claude or ChatGPT to run tests.

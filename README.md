@@ -91,7 +91,7 @@ In the Windows app, open **Connect an AI assistant**:
 - **Claude Desktop:** **Install the Claude extension** (or **Add to Claude’s settings instead**), then restart Claude once. Nothing to edit by hand.
 - **Claude Code:** copy the one-line `claude mcp add` command shown there.
 - **Cursor, Windsurf, VS Code or any MCP client:** copy the ready-made configuration.
-- **No Windows app (macOS, Linux):** run `npx plumbcheck studio` and keep it open, then connect with `claude mcp add plumbcheck -- npx -y -p plumbcheck plumbcheck-control` (other clients: command `npx`, args `-y -p plumbcheck plumbcheck-control`).
+- **No Windows app (macOS, Linux):** run `npx plumbcheck studio` and keep it open, then connect with `claude mcp add plumbcheck -- npx -y plumbcheck control` (other clients: command `npx`, args `-y plumbcheck control`). PlumbCheck is also in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.stepan4002/plumbcheck`.
 
 Then ask in plain words, for example *“Write a PlumbCheck test that my support agent looks up order ORD-1042 and never deletes it, run it, and explain any failure.”* The assistant drafts and validates the contract, saves it as a project, runs it, explains failures, compares revisions and exports JUnit/HTML reports, all through 23 MCP tools. Runs are fixture replay, so this never spends model credits. Deleting a project, uploading to sync or recording a real MCP server each needs an explicit confirmation. [Assistant integration guide](docs/ASSISTANT_INTEGRATION.md).
 
@@ -226,7 +226,7 @@ The Studio and Windows Workspace walkthrough (first test, model connections, his
 
 ## Build with us
 
-Questions and ideas: [Discussions](https://github.com/stepan4002/plumbcheck/discussions). Bugs: [issues](https://github.com/stepan4002/plumbcheck/issues). Start with [CONTRIBUTING.md](CONTRIBUTING.md), [the roadmap](ROADMAP.md), [the code of conduct](CODE_OF_CONDUCT.md) and [the security policy](SECURITY.md). Help and response times: [SUPPORT.md](SUPPORT.md).
+New here and want to help? Pick a [good first issue](https://github.com/stepan4002/plumbcheck/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): each one says which files to touch and how to test. Questions and ideas: [Discussions](https://github.com/stepan4002/plumbcheck/discussions). Bugs: [issues](https://github.com/stepan4002/plumbcheck/issues). Start with [CONTRIBUTING.md](CONTRIBUTING.md), [the roadmap](ROADMAP.md), [the code of conduct](CODE_OF_CONDUCT.md) and [the security policy](SECURITY.md). Help and response times: [SUPPORT.md](SUPPORT.md).
 
 Built by [Plumbnote](https://plumbnote.com). The npm package [`plumbcheck`](https://www.npmjs.com/package/plumbcheck) is published from this repository's release workflow with [npm provenance](https://docs.npmjs.com/generating-provenance-statements). No telemetry.
 
