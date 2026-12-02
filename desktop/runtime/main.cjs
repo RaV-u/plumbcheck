@@ -84,6 +84,11 @@ async function start() {
     if (error) throw new Error(`Could not open the extension (${error}). Is Claude Desktop installed? You can also drag ${mcpb} into Claude's Settings → Extensions.`);
     return { opened: mcpb };
   });
+  // Fallback when Windows has no app registered for .mcpb: show the file so it can be dragged into Claude's Settings → Extensions.
+  ipcMain.handle('plumbcheck:show-extension', event => {
+    if (!trusted(event)) throw new Error('Invalid setup request.');
+    shell.showItemInFolder(mcpb); return { shown: mcpb };
+  });
   ipcMain.handle('plumbcheck:connect-claude-config', async event => {
     if (!trusted(event)) throw new Error('Invalid setup request.');
     const configs = await claudeDesktopConfigFiles();
