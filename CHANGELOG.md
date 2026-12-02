@@ -4,6 +4,39 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+Connecting an AI assistant now takes one click, and the assistant can go from an empty workspace to a compared second revision without anyone editing JSON.
+
+### Fixed
+- **The Windows app's assistant connection crashed before the MCP handshake** (Claude Desktop showed only "Connection closed"). electron-builder dropped `node_modules` from the shipped runtime. The control and fixture servers are now single self-contained esbuild bundles. A broken install prints `PlumbCheck MCP runtime is incomplete (missing …). Reinstall PlumbCheck.` and exits non-zero, instead of crashing silently.
+- **The app, `plumbcheck studio` and the assistant connection now use one workspace folder** (`%APPDATA%\PlumbCheck` on Windows). Before, Studio used `~/.plumbcheck`, so an assistant could open an empty workspace. A Studio workspace from an older build is copied in once when the shared folder has none, and the opened folder is logged.
+- **Connection errors say what to do.** Instead of a raw `ENOENT … bridge.json` or `fetch failed`, the messages now read "PlumbCheck isn't running", "was closed or restarted" (after one reread and retry), "rotated its connection token", or name the invalid descriptor field (never the token). A bridge file left by a crashed app is detected from its process id.
+
+### Added
+- **Claude Desktop Extension** (`plumbcheck.mcpb`, built by `desktop:build` and `plugin:build`): install it with a double-click, with no settings to fill in.
+- **"Connect an AI assistant" in the app.** Install the Claude extension, or add PlumbCheck to Claude's settings safely: only `mcpServers.plumbcheck` changes, invalid files are refused, a timestamped backup is kept, and the write is atomic. The screen also gives the Claude Code command and copyable snippets for Cursor, Windsurf and VS Code, and shows the connection status (live or not, workspace folder, key age, last assistant call).
+- **16 new assistant tools:**
+  - App and examples: `plumbcheck_status`, `plumbcheck_start_app`, `plumbcheck_list_examples`, `plumbcheck_create_from_example`.
+  - Projects: `plumbcheck_get_project`, `plumbcheck_save_project` (validates first, needs `expectedRevision` to update, keeps the last 20 revisions), `plumbcheck_delete_project` (needs `confirm: true` and the exact name), `plumbcheck_draft_contract_from_description`.
+  - Runs: `plumbcheck_list_runs`, `plumbcheck_wait_for_run`, `plumbcheck_explain_run`, `plumbcheck_export_report` (never overwrites), `plumbcheck_replay`.
+  - Recording: `plumbcheck_record_mcp_session` (needs `consent: true`).
+  - Sync: `plumbcheck_sync_list`, `plumbcheck_sync_upload` (needs `consent: true`).
+  
+  Every tool has an `outputSchema`, accurate read-only/destructive hints, and returns typed `structuredContent`.
+- **The assistant connection describes itself:**
+  - Resources: `plumbcheck://schema/contract`, `plumbcheck://docs/contracts`, `plumbcheck://docs/mcp` and `plumbcheck://examples/{name}`.
+  - Prompts: `write_contract_for_my_agent`, `debug_failing_run` and `record_and_replay_mcp_server`.
+- **`plumbcheck_validate_contract` reports every problem at once** as `{ path, message }` with JSON-pointer paths; the API equivalent is `validateSuite.errors(suite, { mode })`. A planned case sent in agent mode explains that `calls` is planned-only and agent mode uses `input`.
+- **`release:check` proves the MCP runtime works:** it bundles the runtime into an empty folder and requires `initialize` and `tools/list` to answer over stdio. Options:
+  - `--runtime <dir>` checks a packaged runtime with its own `node.exe`.
+  - `--mcpb <file>` checks the extension's manifest and starts it.
+  
+  The Windows build runs both on the unpacked app.
+
+### Changed
+- `policies` is optional in contracts. Without it, a case may call exactly the tools its fixtures replay.
+- The control server reports itself as `plumbcheck` (title "PlumbCheck"), matching the configuration key users see. `plumbcheck_list_projects` now returns `{ projects: [...] }`, so clients receive `structuredContent`.
+- The deprecated `plumcheck` and `plumcheck-mcp` command aliases remain in the npm package until 2.0, but are no longer shipped in the app's runtime.
+
 ## [1.2.0] - 2026-11-30
 
 Python catches up with JavaScript: `pip install plumbcheck`, CrewAI and AutoGen adapters, and recording from Python. `plumbcheck eval` now works properly with local and thinking models, and the first benchmark results are in. Everything is additive. Windows binaries are still unsigned while the SignPath Foundation application is pending; verify downloads against `SHA256SUMS.txt`.

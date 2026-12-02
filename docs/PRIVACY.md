@@ -20,7 +20,7 @@ PlumbCheck never calls your real tools during replay. When you test your own age
 ## What is stored on your device
 
 - **Windows app:** projects, run history and reports in `%APPDATA%\PlumbCheck\workspace.json`; update-check preference and last check time in `%APPDATA%\PlumbCheck\settings.json`; API keys in `%APPDATA%\PlumbCheck\credentials.json`, encrypted with Windows DPAPI for your Windows user account. Keys are never sent to the app's web view, never written to reports, and never exported.
-- **Studio from the CLI:** projects in `~/.plumbcheck` (or `PLUMBCHECK_HOME`). API keys are held in memory for that session only.
+- **Studio from the CLI:** projects in the same folder as the desktop app (`%APPDATA%\PlumbCheck` on Windows, `~/.plumbcheck` on Linux), or `PLUMBCHECK_HOME`. API keys are held in memory for that session only.
 - **Android app (experimental):** projects and evidence in app storage; keys protected by the Android Keystore.
 - **Reports** (`report.json`, `report.html`, `junit.xml`) are written only where you ask. Values that look like secrets are masked, but reports contain your fixture data, so review them before sharing.
 

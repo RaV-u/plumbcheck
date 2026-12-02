@@ -16,7 +16,8 @@ export class ContractError extends Error {
 export class ReplaySession {
   constructor({ fixtures, policies, context = {} }) {
     this.fixtures = structuredClone(fixtures);
-    this.policies = structuredClone(policies);
+    // A contract without policies allows exactly the tools its fixtures replay; anything else stays UNLISTED_TOOL.
+    this.policies = structuredClone(policies ?? { allow: [...new Set((fixtures ?? []).map(f => f.tool))] });
     this.context = structuredClone(context);
     this.cursor = 0;
     this.events = [];

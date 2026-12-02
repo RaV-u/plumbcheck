@@ -48,7 +48,6 @@ for (const [label, change] of [
   ['unsupported versions', s => { s.version = 99; }],
   ['unknown suite keys', s => { s.extra = true; }],
   ['unknown policy keys', s => { s.policies.alow = ['orders.lookup']; }],
-  ['missing policies', s => { delete s.policies; }],
   ['empty suite', s => { s.cases = []; }],
   ['empty calls', s => { s.cases[0].calls = []; }],
   ['invalid arguments', s => { s.cases[0].calls[0].arguments = null; }],
@@ -93,4 +92,25 @@ test('fixture matchers of every kind are structurally valid', () => {
   s.cases[0].fixtures[0].arguments = { id: { $plumb: 'oneOf', values: [7, 8] }, a: { $plumb: 'any' }, b: { $plumb: 'contains', value: 'x', ignoreCase: true }, c: { $plumb: 'matches', pattern: '^ORD-\\d+$' }, d: { $plumb: 'range', min: 1 }, e: [{ $plumb: 'literal', value: { $plumb: 'any' } }] };
   assert.ok(accepts(s));
   assert.ok(check(s), ajv.errorsText(check.errors));
+});
+
+test('policies are optional in both the schema and the validator', () => {
+  const s = suite(); delete s.policies;
+  assert.equal(accepts(s), true); assert.equal(check(s), true, ajv.errorsText(check.errors));
+});
+
+test('validateSuite.errors reports every problem at once with JSON-pointer paths', () => {
+  const s = suite();
+  s.version = 2; s.cases[0].calls[0].arguments = null; s.cases[0].expect = { results: [{ call: 0, path: 1, equals: 0 }] };
+  const errors = validateSuite.errors(s);
+  assert.deepEqual(errors.map(e => e.path), ['/version', '/cases/0/calls/0', '/cases/0/expect/results/0']);
+  assert.ok(errors.every(e => typeof e.message === 'string' && !e.message.startsWith('Invalid suite')));
+  assert.deepEqual(validateSuite.errors(suite()), []);
+  assert.throws(() => validateSuite(s), /Invalid suite: version must be 1/, 'the throwing form still reports the first problem');
+});
+
+test('a planned case sent in agent mode explains which field each mode uses', () => {
+  const [error] = validateSuite.errors(suite(), { mode: 'agent' });
+  assert.equal(error.path, '/cases/0');
+  assert.match(error.message, /"calls" is only used in planned mode; agent mode uses "input"/);
 });

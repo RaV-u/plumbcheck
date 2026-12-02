@@ -269,58 +269,83 @@ export function createContractValidator() {
     }
   }
 
-  /** Validate the entire contract before any case can execute. Unknown keys fail closed. */
-  function validateSuite(suite, { mode = 'planned' } = {}) {
+  /** Validate the entire contract before any case can execute. Unknown keys fail closed.
+   * Throws the first problem; validateSuite.errors() collects all of them with JSON-pointer paths. */
+  function check(suite, mode, errors) {
+    // Each step is independent: in collect mode a failed step is recorded and validation continues.
+    const at = (path, step) => {
+      try { step(); return true; }
+      catch (error) {
+        if (!errors) throw error;
+        errors.push({ path, message: String(error.message).replace(/^Invalid suite: /, '') });
+        return false;
+      }
+    };
     requireValue(['planned', 'agent'].includes(mode), 'unknown validation mode');
     // `$schema` is an editor hint only; it is accepted and ignored (readers before 1.0 reject it).
-    keys(suite, ['$schema', 'version', 'name', 'description', 'policies', 'cases', 'tools'], 'suite');
-    if (own(suite, '$schema')) requireValue(typeof suite.$schema === 'string', '$schema must be a string');
-    requireValue(suite.version === 1, 'version must be 1');
-    requireValue(typeof suite.name === 'string' && suite.name.length > 0, 'name is required');
-    if (own(suite, 'description')) requireValue(typeof suite.description === 'string', 'description must be a string');
-    if (own(suite, 'tools')) tools(suite.tools);
-    keys(suite.policies, ['allow', 'deny', 'requireApproval'], 'policies');
-    for (const key of ['allow', 'deny', 'requireApproval']) {
-      if (own(suite.policies, key)) strings(suite.policies[key], `policies.${key}`);
+    if (!at('', () => keys(suite, ['$schema', 'version', 'name', 'description', 'policies', 'cases', 'tools'], 'suite')) && !object(suite)) return;
+    if (own(suite, '$schema')) at('/$schema', () => requireValue(typeof suite.$schema === 'string', '$schema must be a string'));
+    at('/version', () => requireValue(suite.version === 1, 'version must be 1'));
+    at('/name', () => requireValue(typeof suite.name === 'string' && suite.name.length > 0, 'name is required'));
+    if (own(suite, 'description')) at('/description', () => requireValue(typeof suite.description === 'string', 'description must be a string'));
+    if (own(suite, 'tools')) at('/tools', () => tools(suite.tools));
+    // policies are optional: without them a case may call only the tools its own fixtures replay.
+    if (own(suite, 'policies') && at('/policies', () => keys(suite.policies, ['allow', 'deny', 'requireApproval'], 'policies'))) {
+      for (const key of ['allow', 'deny', 'requireApproval']) {
+        if (own(suite.policies, key)) at(`/policies/${key}`, () => strings(suite.policies[key], `policies.${key}`));
+      }
     }
-    requireValue(Array.isArray(suite.cases) && suite.cases.length > 0, 'cases must not be empty');
+    if (!at('/cases', () => requireValue(Array.isArray(suite.cases) && suite.cases.length > 0, 'cases must not be empty'))) return;
     const names = new Set();
-    for (const c of suite.cases) {
-      keys(c, mode === 'agent' ? ['name', 'description', 'input', 'fixtures', 'context', 'expect'] : ['name', 'description', 'calls', 'fixtures', 'context', 'expect'], 'case');
-      requireValue(typeof c.name === 'string' && c.name.length > 0 && !names.has(c.name), 'case names must be nonempty and unique');
+    for (let i = 0; i < suite.cases.length; i++) {
+      const c = suite.cases[i];
+      const base = `/cases/${i}`;
+      const label = typeof c?.name === 'string' ? c.name : `case ${i}`;
+      const caseKeys = mode === 'agent' ? ['name', 'description', 'input', 'fixtures', 'context', 'expect'] : ['name', 'description', 'calls', 'fixtures', 'context', 'expect'];
+      const shaped = at(base, () => {
+        requireValue(object(c), 'case must be an object');
+        for (const key of Object.keys(c)) {
+          if (caseKeys.includes(key)) continue;
+          const hint = key === 'calls' ? ': "calls" is only used in planned mode; agent mode uses "input"'
+            : key === 'input' ? ': "input" is only used in agent mode; planned mode uses "calls"' : '';
+          requireValue(false, `unknown case field "${key}"${hint}`);
+        }
+      });
+      if (!object(c)) continue;
+      at(`${base}/name`, () => requireValue(typeof c.name === 'string' && c.name.length > 0 && !names.has(c.name), 'case names must be nonempty and unique'));
       names.add(c.name);
-      if (own(c, 'description')) requireValue(typeof c.description === 'string', 'case description must be a string');
-      if (mode === 'planned') {
-        requireValue(Array.isArray(c.calls) && c.calls.length > 0, `${c.name}: calls must not be empty`);
-        c.calls.forEach((v) => call(v, 'call'));
+      if (own(c, 'description')) at(`${base}/description`, () => requireValue(typeof c.description === 'string', 'case description must be a string'));
+      if (mode === 'planned' && at(`${base}/calls`, () => requireValue(Array.isArray(c.calls) && c.calls.length > 0, `${label}: calls must not be empty`))) {
+        c.calls.forEach((v, j) => at(`${base}/calls/${j}`, () => call(v, 'call')));
       }
-      requireValue(Array.isArray(c.fixtures), `${c.name}: fixtures must be an array`);
-      c.fixtures.forEach((v) => call(v, 'fixture', true));
-      if (own(c, 'context')) {
-        keys(c.context, ['approvedTools'], 'context');
-        if (own(c.context, 'approvedTools')) strings(c.context.approvedTools, 'context.approvedTools');
+      if (at(`${base}/fixtures`, () => requireValue(Array.isArray(c.fixtures), `${label}: fixtures must be an array`))) {
+        c.fixtures.forEach((v, j) => at(`${base}/fixtures/${j}`, () => call(v, 'fixture', true)));
       }
-      if (own(c, 'expect')) {
+      if (own(c, 'context') && at(`${base}/context`, () => keys(c.context, ['approvedTools'], 'context'))) {
+        if (own(c.context, 'approvedTools')) at(`${base}/context/approvedTools`, () => strings(c.context.approvedTools, 'context.approvedTools'));
+      }
+      if (own(c, 'expect') && at(`${base}/expect`, () => keys(c.expect, mode === 'agent' ? ['callOrder', 'never', 'results', 'output', 'outputChecks'] : ['callOrder', 'never', 'results', 'outputChecks'], 'expect'))) {
         // outputChecks are valid in planned contracts too (builder drafts) but only
         // evaluate when an agent or model produced output; other modes report them as skipped.
-        keys(c.expect, mode === 'agent' ? ['callOrder', 'never', 'results', 'output', 'outputChecks'] : ['callOrder', 'never', 'results', 'outputChecks'], 'expect');
-        if (own(c.expect, 'callOrder')) strings(c.expect.callOrder, 'expect.callOrder');
-        if (own(c.expect, 'never')) strings(c.expect.never, 'expect.never');
-        if (own(c.expect, 'outputChecks')) outputChecks(c.expect.outputChecks);
-        if (own(c.expect, 'results')) {
-          requireValue(Array.isArray(c.expect.results), 'expect.results must be an array');
-          for (const result of c.expect.results) {
+        if (own(c.expect, 'callOrder')) at(`${base}/expect/callOrder`, () => strings(c.expect.callOrder, 'expect.callOrder'));
+        if (own(c.expect, 'never')) at(`${base}/expect/never`, () => strings(c.expect.never, 'expect.never'));
+        if (own(c.expect, 'outputChecks')) at(`${base}/expect/outputChecks`, () => outputChecks(c.expect.outputChecks));
+        if (own(c.expect, 'results') && at(`${base}/expect/results`, () => requireValue(Array.isArray(c.expect.results), 'expect.results must be an array'))) {
+          c.expect.results.forEach((result, j) => at(`${base}/expect/results/${j}`, () => {
             keys(result, ['call', 'path', 'equals'], 'result assertion');
-            requireValue(Number.isInteger(result.call) && result.call >= 0 && (mode === 'agent' || result.call < c.calls.length), 'result assertion call index is out of range');
+            requireValue(Number.isInteger(result.call) && result.call >= 0 && (mode === 'agent' || (Array.isArray(c.calls) && result.call < c.calls.length)), 'result assertion call index is out of range');
             requireValue(typeof result.path === 'string', 'result assertion path must be a string');
             requireValue(own(result, 'equals'), 'result assertion equals is required');
-          }
+          }));
         }
       }
-      if (mode === 'agent') requireValue(c.fixtures.length > 0 || (c.expect && (own(c.expect, 'output') || own(c.expect, 'callOrder') || c.expect.never?.length || c.expect.outputChecks?.length)), `${c.name}: agent case needs a fixture or an explicit assertion`);
+      if (mode === 'agent' && shaped && Array.isArray(c.fixtures)) at(base, () => requireValue(c.fixtures.length > 0 || (object(c.expect) && (own(c.expect, 'output') || own(c.expect, 'callOrder') || c.expect.never?.length || c.expect.outputChecks?.length)), `${label}: agent case needs a fixture or an explicit assertion`));
     }
-    return suite;
   }
+
+  function validateSuite(suite, { mode = 'planned' } = {}) { check(suite, mode, null); return suite; }
+  /** Every problem at once, as [{ path, message }] with JSON-pointer paths; [] when valid. */
+  validateSuite.errors = (suite, { mode = 'planned' } = {}) => { const errors = []; check(suite, mode, errors); return errors; };
 
   // Shared with the runtime so validation and matching use one engine.
   validateSuite.compilePattern = compilePattern;

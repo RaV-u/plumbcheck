@@ -64,7 +64,9 @@ export function recordingToContract({ name = 'Recorded run', suiteName = 'Record
     if (suite.cases.some(c => c.name === name)) throw new Error(`The contract already has a case named "${name}". Choose another --name.`);
     if (suite.cases.some(c => Object.hasOwn(c, 'calls'))) throw new Error('Recordings can only be appended to agent-mode contracts (cases without "calls").');
     suite.cases.push(testCase);
-    suite.policies = { ...(suite.policies ?? {}), allow: unique([...(suite.policies?.allow ?? []), ...recordedTools.filter(t => !(suite.policies?.deny ?? []).includes(t))]) };
+    // No policies means "fixture tools are allowed"; keep the existing cases' tools allowed when adding rules.
+    const base = suite.policies ?? { allow: unique(existing.cases.flatMap(c => (c.fixtures ?? []).map(f => f.tool))) };
+    suite.policies = { ...base, allow: unique([...(base.allow ?? []), ...recordedTools.filter(t => !(base.deny ?? []).includes(t))]) };
   } else {
     suite = { version: 1, name: suiteName, description: 'Recorded with plumbcheck record. Review the fixtures for secrets or personal data before committing.', policies: { allow: recordedTools }, cases: [testCase] };
   }

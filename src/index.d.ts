@@ -98,7 +98,8 @@ interface SuiteBase {
   version: 1;
   name: string;
   description?: string;
-  policies: Policies;
+  /** Optional: without it, a case may call exactly the tools its fixtures replay. */
+  policies?: Policies;
   tools?: Record<string, ToolDeclaration>;
 }
 
@@ -201,7 +202,7 @@ export class ContractError extends Error {
 }
 
 export class ReplaySession<TResult = unknown> implements ToolClient<TResult> {
-  constructor(options: { fixtures: readonly Fixture<TResult>[]; policies: Policies; context?: TestContext });
+  constructor(options: { fixtures: readonly Fixture<TResult>[]; policies?: Policies; context?: TestContext });
   readonly fixtures: readonly Fixture<TResult>[];
   readonly policies: Policies;
   readonly context: TestContext;
@@ -234,6 +235,12 @@ export function runAgentSuite<TInput, TOutput, TResult = unknown>(suite: AgentSu
 export function validateSuite(input: unknown, options?: { mode?: 'planned' }): PlannedSuite;
 export function validateSuite(input: unknown, options: { mode: 'agent' }): AgentSuite;
 export function validateSuite(input: unknown, options: { mode: 'planned' | 'agent' }): PlannedSuite | AgentSuite;
+/** A contract problem: `path` is a JSON pointer such as `/cases/0/expect/results/0`. */
+export interface ValidationProblem { path: string; message: string }
+export namespace validateSuite {
+  /** Every problem at once, without throwing; `[]` when the contract is valid. */
+  function errors(input: unknown, options?: { mode?: 'planned' | 'agent' }): ValidationProblem[];
+}
 /** Credential-key masking may change value types; free-text secrets are not detected. */
 export function redact(value: unknown): unknown;
 export function toHtml(report: TestReport): Promise<string>;

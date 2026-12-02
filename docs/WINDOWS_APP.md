@@ -35,7 +35,7 @@ The app includes a dedicated console runtime for the fixture MCP server. Generat
 
 Use the generated configuration rather than pointing an MCP client at the GUI executable or Setup installer. The console helper receives stdin/stdout pipes and has no app window. JSON-RPC is the only stdout content; audit events go to stderr. Reports finalize at clean stdin EOF. Exit codes are 0 for pass, 1 for a failed contract, and 2 for invalid setup/report-writing errors. See [MCP behavior and boundaries](MCP.md).
 
-This exposes the contract's simulated tools to the agent being tested. The separate control service lets a compatible assistant start/manage saved offline tests; choose **Create assistant configuration** in Workspace. See [assistant integration](ASSISTANT_INTEGRATION.md) and its host-verification limits.
+This exposes the contract's simulated tools to the agent being tested. The separate control service lets an AI assistant create, run and explain tests in the app; choose **Connect an AI assistant** in Workspace (one click for Claude Desktop, copyable setup for Claude Code, Cursor, Windsurf and VS Code). See [assistant integration](ASSISTANT_INTEGRATION.md) and its host-verification limits.
 
 ## Build from source
 

@@ -364,7 +364,11 @@ class Recorder:
             if any("calls" in c for c in suite.get("cases", [])):
                 raise ValueError('Recordings can only be appended to agent-mode contracts (cases without "calls").')
             suite["cases"].append(case)
-            policies = dict(suite.get("policies") or {})
+            # No policies means "fixture tools are allowed"; keep the existing cases' tools allowed.
+            if "policies" in suite:
+                policies = dict(suite["policies"] or {})
+            else:
+                policies = {"allow": list(dict.fromkeys(f["tool"] for c in suite["cases"][:-1] for f in c.get("fixtures", [])))}
             denied = policies.get("deny", [])
             policies["allow"] = list(dict.fromkeys(policies.get("allow", []) + [t for t in used if t not in denied]))
             suite["policies"] = policies

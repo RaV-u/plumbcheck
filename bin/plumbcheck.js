@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-import { homedir } from 'node:os';
+import { defaultWorkspaceDirectory, legacyWorkspaceDirectory } from '../src/paths.js';
 import { pathToFileURL } from 'node:url';
 import { runSuite } from '../src/runner.js';
 import { runAgentSuite } from '../src/agent-runner.js';
@@ -86,7 +86,9 @@ Next steps:
     if (options.out || options.json || options.agent || options.summary) throw new Error('Studio accepts only --port.');
     const port = options.port === undefined ? 4173 : Number(options.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Port must be an integer from 0 to 65535.');
-    const server = await startStudio({ port, workspaceDirectory: resolve(process.env.PLUMBCHECK_HOME || resolve(homedir(), '.plumbcheck')) });
+    // Same workspace as the desktop app and the assistant connection; older CLI workspaces are copied in once.
+    const workspaceDirectory = defaultWorkspaceDirectory();
+    const server = await startStudio({ port, workspaceDirectory, adoptWorkspace: process.env.PLUMBCHECK_HOME ? undefined : legacyWorkspaceDirectory(), log: line => console.error(line) });
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.shutdown().then(() => process.exit(0)));
     console.log(`\nPlumbCheck Studio private launch link → ${server.uiURL}\nKeep this local launch link private.\nLocal projects · Fixture and model testing · Keys are session-only in source Studio\nPress Ctrl+C to stop.\n`);
     return;

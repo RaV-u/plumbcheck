@@ -7,22 +7,23 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
+// Dependency-free: this check runs with the installed node.exe on a checkout without node_modules.
+import { smokeTest } from '../../scripts/mcp-smoke.mjs';
 import { makeMcpSetup } from '../runtime/config.mjs';
 
 const [installDir, expectedVersion, seededFile] = process.argv.slice(2);
 assert.ok(installDir && expectedVersion && seededFile, 'Usage: check-upgrade.mjs <install dir> <expected version> <seeded workspace.json>');
 const runtime = join(resolve(installDir), 'resources', 'mcp-runtime');
-const fromRuntime = path => import(pathToFileURL(join(runtime, path)).href);
-
-const { version } = await fromRuntime('src/version.js');
+// The runtime is a self-contained bundle (no src/ or node_modules), so its version comes from its package.json.
+const { version } = JSON.parse(await readFile(join(runtime, 'package.json'), 'utf8'));
 assert.equal(version, expectedVersion, 'the installed runtime must be the new release');
 assert.equal(resolve(process.execPath).toLowerCase(), join(runtime, 'node.exe').toLowerCase(), 'run this check with the installed node.exe');
 
 // 1. The upgraded runtime opens the workspace written by the older release, unchanged.
 const appData = join(process.env.APPDATA, 'PlumbCheck');
 const seeded = JSON.parse(await readFile(seededFile, 'utf8'));
-const { Workspace } = await fromRuntime('src/workspace.js');
+const { Workspace } = await import('../../src/workspace.js');
 const workspace = await Workspace.open(appData);
 try {
   const summary = workspace.summary();
@@ -54,3 +55,10 @@ try {
   assert.equal(JSON.parse(stdout.trim().split('\n')[0]).result.serverInfo.version, expectedVersion);
   console.log('Generated MCP configuration points at the installed runtime and passed a replay.');
 } finally { await rm(dir, { recursive: true, force: true }); }
+
+// 3. The assistant connection (control server) answers with the installed node.exe, without node_modules.
+const control = await smokeTest(join(runtime, 'bin', 'plumbcheck-control.js'), { cwd: runtime });
+assert.equal(control.serverInfo.version, expectedVersion);
+assert.ok(control.tools.includes('plumbcheck_start_app') && control.tools.includes('plumbcheck_save_project'), control.tools.join());
+await stat(join(runtime, 'plumbcheck.mcpb'));
+console.log(`Installed assistant connection answered tools/list (${control.tools.length} tools); plumbcheck.mcpb is installed.`);

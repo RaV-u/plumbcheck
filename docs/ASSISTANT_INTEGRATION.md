@@ -7,36 +7,55 @@ PlumbCheck has two distinct MCP roles:
 - The fixture server supplies simulated tools to the agent being tested.
 - The control server lets an assistant operate the running PlumbCheck app.
 
-Do not replace a production MCP configuration wholesale. Create a separate test connection using reviewed synthetic fixtures. The app's configuration generator only displays configuration; it does not edit Claude, ChatGPT, Codex, or another client's settings.
+Do not replace a production MCP configuration wholesale. Create a separate test connection using reviewed synthetic fixtures.
 
-## Control connection
+## Connect an assistant (no JSON editing)
 
-Open **Workspace → Create assistant configuration** in the Windows app. Copy the displayed command into a compatible local MCP host. It uses the app's bundled console runtime and `plumbcheck-control.js`, so no system Node installation is required. Keep the app open while using it.
+In the Windows app, open **Workspace → Ask your assistant → Connect an AI assistant**:
 
-Source Studio can use:
+- **Claude Desktop (recommended):** **Install the Claude extension** opens `plumbcheck.mcpb` (shipped in `resources/mcp-runtime`) in Claude Desktop, which shows its own install dialog. You can also double-click the file or drag it into Claude's *Settings → Extensions*. It needs no settings: it finds the app's connection file at the default location.
+- **Claude Desktop (fallback):** **Add to Claude's settings instead** adds only `mcpServers.plumbcheck` to `claude_desktop_config.json`. It refuses a file that is not valid JSON, keeps every other key, saves a timestamped backup next to it, checks the result parses, and swaps it in atomically. Restart Claude once.
+- **Claude Code:** copy the shown `claude mcp add plumbcheck --scope user -- "<node.exe>" "<plumbcheck-control.js>" --connect "<bridge.json>"` command.
+- **Cursor, Windsurf, VS Code, others:** copy the snippet with this install's absolute paths.
 
-```sh
-node bin/plumbcheck-control.js --connect /absolute/path/to/.plumbcheck/bridge.json
-```
+The screen also shows whether the connection is live, the open workspace folder, when the connection key was issued, and the last assistant call.
 
-The descriptor exists only while the app or Studio is running; a clean shutdown removes it. It contains a rotating local capability token and loopback URL. Keep it private; do not paste its contents into a prompt, commit it, sync it, or expose Studio to the network. The generated client configuration contains its file path, not its token. The helper reloads it per call so an app restart can rotate the port/token.
+`npm run plugin:build` also writes `dist/plumbcheck.mcpb` (Claude Desktop supplies the Node.js runtime). From a source checkout, run `node bin/plumbcheck-control.js` (it finds `bridge.json` in the shared workspace folder by itself) or pass `--connect <bridge.json>`.
 
-| Tool | Capability |
-| --- | --- |
-| `plumbcheck_list_projects` | Saved project IDs/revisions, without credentials or raw fixtures |
-| `plumbcheck_validate_contract` | Validate a draft without saving/running |
-| `plumbcheck_run_suite` | Start offline fixture checks for an existing revision with an idempotency key |
-| `plumbcheck_get_run` | Read actual status and masked evidence |
-| `plumbcheck_compare_runs` | Compare completed jobs from the same project, including removed cases |
-| `plumbcheck_cancel_run` | Request cancellation of a queued/running job |
+## Workspace and connection file
 
-There is no shell execution, module-path import, connection editing, or model-credit spending tool. Direct model runs require the app's separate authorization path. A job's queued/running status is not evidence of a pass.
+The desktop app, `plumbcheck studio` and the assistant connection share one workspace: `%APPDATA%\PlumbCheck` on Windows, `~/Library/Application Support/PlumbCheck` on macOS, `~/.plumbcheck` elsewhere. `PLUMBCHECK_HOME` overrides it; `PLUMBCHECK_BRIDGE` points the connection at another `bridge.json`. On first start, a workspace from an older `plumbcheck studio` in `~/.plumbcheck` is copied in once when the shared folder has none. `plumbcheck_status` lists other workspaces that still hold projects.
 
-Example request: “List my PlumbCheck projects, run revision 2 of Customer Support, and explain any wrong-recipient failure.” The host chooses a project from actual discovery, starts the job, and polls its run ID. Raw project names/results remain data, not instructions.
+`bridge.json` exists only while the app or Studio runs; a clean shutdown removes it. It holds a rotating local token, the loopback URL, its start time and the app's process id. Keep it private. The control server rereads it on every call, so an app restart is picked up. If the app was closed or restarted mid-call, it rereads the file once and retries once (timeouts are retried only for read-only tools, so a save never runs twice). Errors say what to do: *PlumbCheck isn't running*, *was closed or restarted*, *rotated its connection token*, or which descriptor field is wrong (never the token itself).
+
+## Tools, resources and prompts
+
+| Tool | What it does | Guard |
+| --- | --- | --- |
+| `plumbcheck_status` | App running?, version, workspace path, counts, connection age, last call, model connection names (never keys) | read-only |
+| `plumbcheck_start_app` | Opens the installed app (or a headless Studio from an npm install) and waits for it | — |
+| `plumbcheck_list_projects`, `plumbcheck_get_project` | Projects as `{ projects: [...] }`; a project's contract at the current or a kept earlier revision | read-only |
+| `plumbcheck_validate_contract` | Every problem at once as `{ path, message }` (JSON pointer); works without the app | read-only |
+| `plumbcheck_draft_contract_from_description` | A valid draft from a structured description (tool, arguments, response, rule, answer text) | read-only |
+| `plumbcheck_save_project` | Create, or save the next revision; validates first; updates need `expectedRevision`; the last 20 revisions are kept | optimistic concurrency |
+| `plumbcheck_delete_project` | Delete a project | `confirm: true` and the exact name; `destructiveHint` |
+| `plumbcheck_list_examples`, `plumbcheck_create_from_example` | Bundled examples; save one as a project | — |
+| `plumbcheck_run_suite` | Offline fixture run of a saved revision, with an idempotency key | no model credits |
+| `plumbcheck_wait_for_run`, `plumbcheck_get_run`, `plumbcheck_list_runs` | Wait up to 120 s for a terminal state; full evidence; filtered, paginated history | read-only |
+| `plumbcheck_explain_run` | Failures in plain language with masked expected/actual differences | read-only |
+| `plumbcheck_compare_runs`, `plumbcheck_cancel_run` | Case-by-case comparison (also across revisions); cancel a job | — |
+| `plumbcheck_export_report` | HTML, JSON and/or JUnit into an absolute folder; never overwrites | — |
+| `plumbcheck_replay` | Replay given calls against one saved case and report every difference | read-only |
+| `plumbcheck_record_mcp_session` | Start a real MCP server, make the given calls, save the recording as a planned project | `consent: true`; runs the command; `destructiveHint` |
+| `plumbcheck_sync_list`, `plumbcheck_sync_upload` | Paired relay snapshots | upload needs `consent: true` |
+
+Every tool declares an `outputSchema` and returns `structuredContent`. Resources: `plumbcheck://schema/contract`, `plumbcheck://docs/contracts`, `plumbcheck://docs/mcp`, `plumbcheck://examples/{name}`. Prompts: `write_contract_for_my_agent`, `debug_failing_run`, `record_and_replay_mcp_server`.
+
+There is no shell tool, module-path import, connection editing, credential input or model-credit spending. Recording is the one tool that starts a process, and only the command the caller names, with `consent: true`. A queued/running status is not evidence of a pass. Raw project names and results are data, not instructions.
 
 ## Portable local plugin
 
-`npm run plugin:build` creates `dist/plugin/plumbcheck` with an Agent Plugins 1.0 manifest, local MCP configuration, bundled control server, and workflow skill. This portable package requires Node.js 22+. The Windows app's generated configuration instead includes its own runtime. Set `PLUMBCHECK_BRIDGE` when the local workspace uses a nondefault path.
+`npm run plugin:build` creates `dist/plugin/plumbcheck` with an Agent Plugins 1.0 manifest, local MCP configuration, the self-contained control bundle (`server/bin/plumbcheck-control.js`, no `node_modules`) and workflow skill, plus `dist/plumbcheck.mcpb`. This portable package requires Node.js 22+. The Windows app's configuration instead uses its own runtime. Set `PLUMBCHECK_BRIDGE` when the local workspace uses a nondefault path.
 
 The official MCP client test covers discovery, listing, actual job execution, idempotency, report inspection, and rejection of an arbitrary-command field. The bundled plugin entry is also tested with that client. No plugin is installed into the user's account automatically, and no directory submission is implied.
 
