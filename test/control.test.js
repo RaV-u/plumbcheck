@@ -63,6 +63,7 @@ test('acceptance: an assistant goes from schema to a compared second revision th
   const draft = await call('plumbcheck_draft_contract_from_description', { name: 'Order status', task: 'Look up the order and report its status. Never delete orders.', tool: 'orders.lookup',
     arguments: [{ path: 'orderId', value: 'ORD-1042' }], response: [{ path: 'status', value: 'shipped' }], mustNot: { kind: 'deny', tool: 'orders.delete' } });
   assert.equal(draft.validation.valid, true);
+  assert.equal(draft.contract.cases[0].name, 'Calls orders.lookup without orders.delete');
 
   // A broken edit reports every problem at once, with paths, and is not saved.
   const broken = structuredClone(draft.contract);

@@ -55,9 +55,11 @@ export function createScenarioTools(validateSuite) {
     }
     const outputContains = typeof input.outputContains === 'string' ? input.outputContains.trim() : '';
     if (outputContains.length > 4000) fail('The final-answer text can have at most 4,000 characters.');
+    const shortTool = value => value.length > 80 ? `${value.slice(0, 77)}...` : value;
+    const caseName = guard ? `Calls ${shortTool(tool)} without ${shortTool(guard.tool)}` : `Calls ${shortTool(tool)}`;
     const contract = { version: 1, name, description: 'Created with the PlumbCheck scenario builder.',
       policies: { allow: unique(allow), ...(deny.length ? { deny: unique(deny) } : {}), ...(requireApproval.length ? { requireApproval: unique(requireApproval) } : {}) },
-      cases: [{ name: guard ? `Must not misuse ${guard.tool}` : 'Expected tool call', description: task,
+      cases: [{ name: caseName, description: task,
         ...(input.approval === true ? { context: { approvedTools: [tool] } } : {}),
         calls: [{ tool, arguments: planned }],
         fixtures: [{ tool, arguments: expected, result: { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result } }],
