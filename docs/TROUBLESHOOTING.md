@@ -44,7 +44,7 @@ Android shows `Connected. Installed models: (none). Run a scenario to verify too
 
 > The assistant shows a timeout or "connection closed" for `npx -y plumbcheck control`.
 
-**Likely cause**. Corporate proxies and some antivirus programs intercept TLS. Node then needs `NODE_EXTRA_CA_CERTS` to trust the company certificate. Many MCP clients start servers with a reduced environment and drop that variable, so `npx` waits on npm until the client gives up. With the official MCP SDK client this hung under the SDK's default environment and connected in about 2.5 seconds once the full environment was passed.
+**Likely cause**. Corporate proxies and some antivirus programs intercept TLS. Node then needs [`NODE_EXTRA_CA_CERTS`](https://nodejs.org/api/cli.html#node_extra_ca_certsfile) to trust the company certificate. Many MCP clients start servers with a reduced environment and drop that variable, so `npx` waits on npm until the client gives up. With the official MCP SDK client this hung under the SDK's default environment and connected in about 2.5 seconds once the full environment was passed.
 
 **Fix**. Pass the variable in the client's server configuration, using the path of your company's root certificate (a `.pem` file):
 

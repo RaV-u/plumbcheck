@@ -4,6 +4,16 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+### Added
+- **Email-triage example** (`examples/email-triage/`): search, label and draft are allowed, sending needs approval and deleting is denied, with a passing and a regressed agent. Thanks @RaV-u (#65).
+
+### Changed
+- **Drafted cases are named after what they check**, e.g. `Calls orders.lookup without orders.delete` instead of `Must not misuse orders.delete`. Thanks @RaV-u (#63).
+- **`plumbcheck_draft_contract_from_description` explains the policies it writes** (`allow`, `deny`, `requireApproval`) and how to widen the allow-list, in the tool description and the integration guide. Thanks @omarelshamy25x (#66).
+
+### Documentation
+- **Troubleshooting:** `npx plumbcheck control` timing out behind a TLS-intercepting proxy, with the `NODE_EXTRA_CA_CERTS` fix for JSON configs and Claude Code. Thanks @omarelshamy25x (#67).
+
 ## [1.3.1] - 2026-12-02
 
 ### Added
