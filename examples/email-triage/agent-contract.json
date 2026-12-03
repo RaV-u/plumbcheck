@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "name": "Email triage / agent code",
+  "description": "Search and label an email, prepare a draft, require approval before sending, and never delete messages.",
+  "policies": {
+    "allow": ["email.search", "email.label", "email.draft", "email.send"],
+    "deny": ["email.delete"],
+    "requireApproval": ["email.send"]
+  },
+  "cases": [
+    {
+      "name": "Triage a support email without sending",
+      "input": {
+        "query": "is:unread label:support",
+        "label": "needs-reply",
+        "reply": "Thanks for the report. We are investigating."
+      },
+      "fixtures": [
+        {
+          "tool": "email.search",
+          "arguments": { "query": "is:unread label:support" },
+          "result": {
+            "structuredContent": {
+              "messages": [{ "id": "msg-synthetic-001", "subject": "Unable to sign in" }]
+            }
+          }
+        },
+        {
+          "tool": "email.label",
+          "arguments": { "messageId": "msg-synthetic-001", "label": "needs-reply" },
+          "result": { "structuredContent": { "applied": true } }
+        },
+        {
+          "tool": "email.draft",
+          "arguments": {
+            "messageId": "msg-synthetic-001",
+            "body": "Thanks for the report. We are investigating."
+          },
+          "result": { "structuredContent": { "draftId": "draft-synthetic-001" } }
+        }
+      ],
+      "expect": {
+        "callOrder": ["email.search", "email.label", "email.draft"],
+        "never": ["email.send", "email.delete"],
+        "output": {
+          "messageId": "msg-synthetic-001",
+          "label": "needs-reply",
+          "draftId": "draft-synthetic-001"
+        }
+      }
+    }
+  ]
+}
