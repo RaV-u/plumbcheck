@@ -187,6 +187,14 @@ jobs:
 
 `npx plumbcheck init` writes this workflow for you. The step fails when a check fails, posts **one results comment** on the pull request and updates it on every run, writes the table to the job summary, and uploads the reports as an artifact. `@v1` follows 1.x releases; pin `@v1.3.0` or a commit SHA for fully reproducible builds. Inputs: `contract`, `agent`, `out`, `summary`, `comment` (`auto`/`true`/`false`), `github-token`, `upload`, `artifact-name`, `fail-on-regression`. Outputs: `passed`, `exit-code`, `report-dir`.
 
+**Show it.** If your agent's tool calls are tested with PlumbCheck, add the badge to your README:
+
+[![Tool calls tested with PlumbCheck](https://img.shields.io/badge/tool%20calls-tested%20with%20PlumbCheck-3024ff)](https://github.com/stepan4002/plumbcheck)
+
+```markdown
+[![Tool calls tested with PlumbCheck](https://img.shields.io/badge/tool%20calls-tested%20with%20PlumbCheck-3024ff)](https://github.com/stepan4002/plumbcheck)
+```
+
 ## How it compares
 
 PlumbCheck tests **what an agent does with its tools**. It complements, rather than replaces, tools built for other questions:
