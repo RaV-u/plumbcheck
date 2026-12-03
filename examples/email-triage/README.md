@@ -7,7 +7,10 @@ This example tests an email-triage agent entirely against synthetic replay fixtu
 From the repository root, after `npm ci`:
 
 ```sh
-# Passing agent (exit code 0)
+# Passing agent (exit code 0), shortcut
+npm run check:email
+
+# Same run, long form
 node bin/plumbcheck.js run examples/email-triage/agent-contract.json --agent examples/email-triage/triage-agent.js
 
 # Regressed agent (exit code 1: APPROVAL_REQUIRED)
