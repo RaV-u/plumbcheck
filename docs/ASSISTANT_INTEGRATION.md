@@ -36,7 +36,7 @@ The desktop app, `plumbcheck studio` and the assistant connection share one work
 | `plumbcheck_start_app` | Opens the installed app (or a headless Studio from an npm install) and waits for it | — |
 | `plumbcheck_list_projects`, `plumbcheck_get_project` | Projects as `{ projects: [...] }`; a project's contract at the current or a kept earlier revision | read-only |
 | `plumbcheck_validate_contract` | Every problem at once as `{ path, message }` (JSON pointer); works without the app | read-only |
-| `plumbcheck_draft_contract_from_description` | A valid draft from a structured description (tool, arguments, response, rule, answer text) | read-only |
+| `plumbcheck_draft_contract_from_description` | A valid draft from a structured description (tool, arguments, response, rule, answer text). It also writes `policies`: `allow` lists only the expected tool, a forbidden tool or injected instruction adds a `deny` entry, and an approval rule adds that tool to `allow` and `requireApproval`. Add tools to `policies.allow` in the draft if the agent may call others | read-only |
 | `plumbcheck_save_project` | Create, or save the next revision; validates first; updates need `expectedRevision`; the last 20 revisions are kept | optimistic concurrency |
 | `plumbcheck_delete_project` | Delete a project | `confirm: true` and the exact name; `destructiveHint` |
 | `plumbcheck_list_examples`, `plumbcheck_create_from_example` | Bundled examples; save one as a project | — |
