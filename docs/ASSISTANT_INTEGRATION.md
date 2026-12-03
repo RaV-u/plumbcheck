@@ -43,7 +43,43 @@ Add this to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one proje
 
 See [Cursor's MCP documentation](https://cursor.com/docs/mcp) for the file locations and fields.
 
-Other clients (Windsurf, VS Code and others) take the same `command` and `args`; their config file locations have been changing, so check each client's current MCP docs. Contributions for more clients are welcome in [#72](https://github.com/stepan4002/plumbcheck/issues/72).
+### Gemini CLI
+
+Add this server entry to `~/.gemini/settings.json` (all projects) or `.gemini/settings.json` (one project). Merge it into an existing `mcpServers` object instead of replacing your other settings:
+
+```json
+{
+  "mcpServers": {
+    "plumbcheck": {
+      "command": "npx",
+      "args": ["-y", "plumbcheck", "control"]
+    }
+  }
+}
+```
+
+See the [Gemini CLI MCP documentation](https://geminicli.com/docs/tools/mcp-server/) for the configuration and connection status.
+
+### GitHub Copilot in VS Code
+
+For the Copilot harness, add this entry to `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json` when set), or to `.mcp.json` at the workspace root. Merge it with any existing servers:
+
+```json
+{
+  "mcpServers": {
+    "plumbcheck": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "plumbcheck", "control"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+This exposes all available PlumbCheck tools to Copilot, including tools that can change or delete projects, start a caller-named command to record an MCP session, or upload snapshots. Review the client's tool approval prompts. For setup and the distinction between Copilot's native files and the older editor-managed `.vscode/mcp.json`, see the [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+Other clients take the same `command` and `args`; check each client's current MCP documentation for its file location and format. Contributions for more clients are welcome in [#72](https://github.com/stepan4002/plumbcheck/issues/72).
 
 ## Workspace and connection file
 
