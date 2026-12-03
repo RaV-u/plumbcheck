@@ -83,6 +83,7 @@
     "check:agent": "node bin/plumbcheck.js run examples/customer-support/agent-contract.json --agent examples/customer-support/support-agent.js --out reports/agent",
     "demo:agent": "node bin/plumbcheck.js run examples/customer-support/agent-contract.json --agent examples/customer-support/regressed-agent.js --out reports/regressed-agent",
     "check:calendar": "node bin/plumbcheck.js run examples/calendar-booking/agent-contract.json --agent examples/calendar-booking/booking-agent.js --out reports/calendar-agent",
+    "check:email": "node bin/plumbcheck.js run examples/email-triage/agent-contract.json --agent examples/email-triage/triage-agent.js --out reports/email-triage",
     "demo:calendar": "node bin/plumbcheck.js run examples/calendar-booking/agent-contract.json --agent examples/calendar-booking/regressed-agent.js --out reports/regressed-calendar-agent",
     "test:probe": "node scripts/probe-model.mjs",
     "triage": "node scripts/triage.mjs",
