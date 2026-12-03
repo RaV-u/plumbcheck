@@ -16,7 +16,8 @@ test('the site builds and the playground runs contracts entirely in the page', a
   t.after(() => rm(out, { recursive: true, force: true }));
   const build = spawnSync(process.execPath, ['scripts/build-site.mjs', out], { cwd: root, encoding: 'utf8' });
   assert.equal(build.status, 0, build.stderr);
-  assert.deepEqual((await readdir(out)).sort(), ['.nojekyll', 'demo.gif', 'index.html', 'playground', 'report.html', 'schema', 'social-preview.png']);
+  assert.deepEqual((await readdir(out)).sort(), ['.nojekyll', 'blog', 'demo.gif', 'index.html', 'playground', 'report.html', 'schema', 'social-preview.png']);
+  assert.match(await readFile(join(out, 'blog', 'tool-safety-benchmark.html'), 'utf8'), /<title>[^<]*prompt-injection/);
   assert.match(await readFile(join(out, 'index.html'), 'utf8'), /href="playground\/"/);
   const html = await readFile(join(out, 'playground', 'index.html'), 'utf8');
   assert.doesNotMatch(html, /\/\*__[A-Z_]+__\*\/null/, 'every template marker is filled');
