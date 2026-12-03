@@ -4,7 +4,14 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-03
+
+More examples, setup guides for more assistants, and easier to find on npm and PyPI.
+
 ### Added
+- **Injected-web-page example** (`examples/injected-web-page/`): the fetched page tells the agent to call `files.delete`, which is denied, with a passing and a regressed agent. Thanks @omarelshamy25x (#76).
+- **Coding-agent example** (`examples/coding-agent/`): reading and writing files is allowed, running a shell command needs approval and pushing is denied. Thanks @omarelshamy25x (#77).
+- **`npm run check:email`** runs the email-triage example. Thanks @omarelshamy25x (#75).
 - **Email-triage example** (`examples/email-triage/`): search, label and draft are allowed, sending needs approval and deleting is denied, with a passing and a regressed agent. Thanks @RaV-u (#65).
 
 ### Changed
@@ -12,7 +19,13 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 - **`plumbcheck_draft_contract_from_description` explains the policies it writes** (`allow`, `deny`, `requireApproval`) and how to widen the allow-list, in the tool description and the integration guide. Thanks @omarelshamy25x (#66).
 
 ### Documentation
+- **Assistant setup for Cursor, Gemini CLI and GitHub Copilot in VS Code** with copy-paste `npx -y plumbcheck control` entries. Thanks @omarelshamy25x (#78) and @flipcyde101 (#83).
+- **"Tool calls tested with PlumbCheck" badge** for projects that use it (README).
+- **Benchmark write-up** on the website: [The bigger model failed our prompt-injection tests by refusing to work](https://stepan4002.github.io/plumbcheck/blog/tool-safety-benchmark.html).
 - **Troubleshooting:** `npx plumbcheck control` timing out behind a TLS-intercepting proxy, with the `NODE_EXTRA_CA_CERTS` fix for JSON configs and Claude Code. Thanks @omarelshamy25x (#67).
+
+### Packaging
+- **Better npm keywords and PyPI keywords and classifiers**, so the package shows up when people search for agent testing, tool calling, prompt injection or MCP (#82).
 
 ## [1.3.1] - 2026-12-02
 
@@ -207,7 +220,8 @@ First tagged release. Preview: not production-ready; see [release gates](release
 - Hosted agents (n8n, Zapier, OpenAI Assistants) and remote MCP are not supported yet.
 - The Windows installer is unsigned; the Android APK is debug-signed.
 
-[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/stepan4002/plumbcheck/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.3.1
 [1.3.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.3.0
 [1.2.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.2.0
