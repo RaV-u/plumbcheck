@@ -41,9 +41,9 @@ Add this to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one proje
 }
 ```
 
-See [Cursor's MCP documentation](https://cursor.com/docs/mcp). I checked the file locations and the `mcpServers`, `command` and `args` fields against that page. I did not run it inside Cursor.
+See [Cursor's MCP documentation](https://cursor.com/docs/mcp) for the file locations and fields.
 
-More clients (Windsurf, VS Code and others) can be added here the same way once their current docs are checked. Their configuration pages have changed recently, so the desktop app's "copy the snippet" button remains the reference for them.
+Other clients (Windsurf, VS Code and others) take the same `command` and `args`; their config file locations have been changing, so check each client's current MCP docs. Contributions for more clients are welcome in [#72](https://github.com/stepan4002/plumbcheck/issues/72).
 
 ## Workspace and connection file
 
