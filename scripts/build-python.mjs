@@ -47,12 +47,15 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.9"
 dependencies = []
-keywords = ["ai", "agents", "mcp", "testing", "llm", "tool-calling", "langchain", "crewai", "autogen", "pydantic-ai"]
+keywords = ["ai", "agents", "ai-agents", "llm", "testing", "agent-testing", "tool-calling", "function-calling", "prompt-injection", "mcp", "langchain", "langgraph", "crewai", "autogen", "pydantic-ai", "openai-agents", "smolagents", "llamaindex"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
   "Topic :: Software Development :: Testing",
+  "Topic :: Software Development :: Testing :: Mocking",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Operating System :: OS Independent",
 ]
 
 [project.urls]
