@@ -40,6 +40,28 @@ Android shows `Connected. Installed models: (none). Run a scenario to verify too
 
 **Fix**. Install PlumbCheck 1.3 or later, whose connection runtime is self-contained, then use **Workspace → Ask your assistant → Connect an AI assistant → Install the Claude extension** and restart Claude once. To see the real error, run the configured `command` and `args` from `claude_desktop_config.json` in a terminal: a broken install prints `PlumbCheck MCP runtime is incomplete (missing …)`.
 
+## `npx plumbcheck control` times out behind a TLS-intercepting proxy
+
+> The assistant shows a timeout or "connection closed" for `npx -y plumbcheck control`.
+
+**Likely cause**. Corporate proxies and some antivirus programs intercept TLS. Node then needs `NODE_EXTRA_CA_CERTS` to trust the company certificate. Many MCP clients start servers with a reduced environment and drop that variable, so `npx` waits on npm until the client gives up. With the official MCP SDK client this hung under the SDK's default environment and connected in about 2.5 seconds once the full environment was passed.
+
+**Fix**. Pass the variable in the client's server configuration, using the path of your company's root certificate (a `.pem` file):
+
+```json
+"plumbcheck": {
+  "command": "npx",
+  "args": ["-y", "plumbcheck", "control"],
+  "env": { "NODE_EXTRA_CA_CERTS": "C:\\path\\to\\corp-ca.pem" }
+}
+```
+
+In Claude Code, add it with `--env`:
+
+```bash
+claude mcp add plumbcheck --env NODE_EXTRA_CA_CERTS=/path/to/corp-ca.pem -- npx -y plumbcheck control
+```
+
 ## The assistant says "PlumbCheck isn't running"
 
 Open the PlumbCheck app, or let the assistant call `plumbcheck_start_app`. If the app is open and the message persists, the app and the connection use different workspace folders: `plumbcheck_status` shows the folder the connection reads (`bridgeFile`), and the app logs `PlumbCheck workspace: <folder>` on start. Remove any `PLUMBCHECK_BRIDGE` or `PLUMBCHECK_HOME` setting that points elsewhere.
