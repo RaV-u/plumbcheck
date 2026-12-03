@@ -22,6 +22,29 @@ The screen also shows whether the connection is live, the open workspace folder,
 
 `npm run plugin:build` also writes `dist/plumbcheck.mcpb` (Claude Desktop supplies the Node.js runtime). Without the desktop app, `npx -y plumbcheck control` starts the same server from npm (this is also what the [MCP Registry](https://registry.modelcontextprotocol.io) entry `io.github.stepan4002/plumbcheck` runs); keep `npx plumbcheck studio` open next to it. From a source checkout, run `node bin/plumbcheck-control.js` (it finds `bridge.json` in the shared workspace folder by itself) or pass `--connect <bridge.json>`.
 
+## Other MCP clients (npx)
+
+If you installed from npm and not through the desktop app, point your client at `npx -y plumbcheck control`. Keep `npx plumbcheck studio` open next to it.
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
+
+```json
+{
+  "mcpServers": {
+    "plumbcheck": {
+      "command": "npx",
+      "args": ["-y", "plumbcheck", "control"]
+    }
+  }
+}
+```
+
+See [Cursor's MCP documentation](https://cursor.com/docs/mcp). I checked the file locations and the `mcpServers`, `command` and `args` fields against that page. I did not run it inside Cursor.
+
+More clients (Windsurf, VS Code and others) can be added here the same way once their current docs are checked. Their configuration pages have changed recently, so the desktop app's "copy the snippet" button remains the reference for them.
+
 ## Workspace and connection file
 
 The desktop app, `plumbcheck studio` and the assistant connection share one workspace: `%APPDATA%\PlumbCheck` on Windows, `~/Library/Application Support/PlumbCheck` on macOS, `~/.plumbcheck` elsewhere. `PLUMBCHECK_HOME` overrides it; `PLUMBCHECK_BRIDGE` points the connection at another `bridge.json`. On first start, a workspace from an older `plumbcheck studio` in `~/.plumbcheck` is copied in once when the shared folder has none. `plumbcheck_status` lists other workspaces that still hold projects.
