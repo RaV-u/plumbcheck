@@ -2,7 +2,7 @@
 // contract schema and the in-browser playground (the real Studio UI with the
 // engine bundled; no server). Used by .github/workflows/pages.yml.
 import { build } from 'esbuild';
-import { mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, copyFile, cp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runSuite } from '../src/runner.js';
@@ -39,5 +39,6 @@ await copyFile(resolve(root, 'schema/contract-v1.schema.json'), resolve(out, 'sc
 await copyFile(resolve(root, 'docs/images/demo.gif'), resolve(out, 'demo.gif'));
 await copyFile(resolve(root, 'docs/images/social-preview.png'), resolve(out, 'social-preview.png'));
 await copyFile(resolve(root, 'site/index.html'), resolve(out, 'index.html'));
+await cp(resolve(root, 'site/blog'), resolve(out, 'blog'), { recursive: true });
 await writeFile(resolve(out, '.nojekyll'), '');
 console.log(`Site → ${out} (playground ${Math.round(page.length / 1024)} KB, engine ${Math.round(engine.length / 1024)} KB)`);
