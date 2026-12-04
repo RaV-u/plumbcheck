@@ -6,8 +6,9 @@ import { mkdtemp, readFile, rm, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runSuite, toMarkdown } from '../src/index.js';
+import { runAgentSuite, runSuite, toMarkdown } from '../src/index.js';
 import { loadExamples } from '../src/studio.js';
+import bookingAgent from '../examples/calendar-booking/booking-agent.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const cli = join(root, 'bin', 'plumbcheck.js');
@@ -79,4 +80,31 @@ test('the Action comment script creates one comment, then updates it in place', 
   assert.ok(calls.includes('PATCH /repos/o/r/issues/comments/1'));
   const forbidden = await upsertComment({ token: 't', repo: 'o/r', number: 5, body: 'x', fetch: async () => ({ ok: false, status: 403 }) });
   assert.deepEqual(forbidden, { ok: false, status: 403 });
+});
+
+test('toMarkdown discloses skipped final-output checks for planned/MCP reports while keeping evaluated agent reports unchanged', async () => {
+  const suite = structuredClone((await loadExamples()).safe);
+  suite.cases = [suite.cases[0]];
+  suite.cases[0].expect = { ...suite.cases[0].expect, outputChecks: [{ contains: 'refund' }] };
+
+  const plannedReport = await runSuite(suite);
+  assert.equal(plannedReport.cases[0].skippedOutputChecks, 1);
+  const plannedMd = toMarkdown(plannedReport);
+  assert.match(plannedMd, /\| ✅ \| .* \| passed \(1 output check not evaluated\) \|/);
+  assert.match(plannedMd, /Unevaluated final-output checks/);
+  assert.match(plannedMd, /1 final-output check was not evaluated/);
+  assert.match(plannedMd, /agent replay or a real model run/i);
+
+  const mcpReport = { ...structuredClone(plannedReport), mode: 'mcp-replay' };
+  const mcpMd = toMarkdown(mcpReport);
+  assert.match(mcpMd, /MCP client replay/);
+  assert.match(mcpMd, /passed \(1 output check not evaluated\)/);
+
+  const contract = JSON.parse(await readFile(join(root, 'examples/calendar-booking/agent-contract.json'), 'utf8'));
+  const agentReport = await runAgentSuite(contract, bookingAgent);
+  assert.equal(agentReport.mode, 'agent-replay');
+  const agentMd = toMarkdown(agentReport);
+  assert.match(agentMd, /\| ✅ \| .* \| passed \|/);
+  assert.doesNotMatch(agentMd, /output check.*not evaluated/);
+  assert.doesNotMatch(agentMd, /Unevaluated final-output checks/);
 });

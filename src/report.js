@@ -33,8 +33,22 @@ export function toMarkdown(report) {
     '',
     '| | Case | Calls | Result |',
     '| --- | --- | ---: | --- |',
-    ...r.cases.map((c) => `| ${c.passed ? '✅' : '❌'} | ${cell(c.name)} | ${c.events.length} | ${c.passed ? 'passed' : c.failures.map((f) => `\`${cell(f.code)}\``).join(' ')} |`),
+    ...r.cases.map((c) => {
+      const skipped = Number.isInteger(c.skippedOutputChecks) && c.skippedOutputChecks > 0 ? c.skippedOutputChecks : 0;
+      const skippedNote = skipped ? ` (${skipped} output check${skipped === 1 ? '' : 's'} not evaluated)` : '';
+      const result = c.passed ? `passed${skippedNote}` : `${c.failures.map((f) => `\`${cell(f.code)}\``).join(' ')}${skippedNote}`;
+      return `| ${c.passed ? '✅' : '❌'} | ${cell(c.name)} | ${c.events.length} | ${result} |`;
+    }),
   ];
+  const skippedCases = r.cases.filter((c) => Number.isInteger(c.skippedOutputChecks) && c.skippedOutputChecks > 0);
+  if (skippedCases.length) {
+    lines.push('', '<details><summary>Unevaluated final-output checks</summary>', '');
+    for (const c of skippedCases) {
+      const n = c.skippedOutputChecks;
+      lines.push(`- **${cell(c.name)}**: ${n} final-output check${n === 1 ? ' was' : 's were'} not evaluated because this mode replays tool calls without running an agent, so there is no final answer to check. Use agent replay or a real model run to evaluate final output.`);
+    }
+    lines.push('', '</details>');
+  }
   const failed = r.cases.filter((c) => !c.passed);
   if (failed.length) {
     lines.push('', '<details><summary>Failure details</summary>', '');
