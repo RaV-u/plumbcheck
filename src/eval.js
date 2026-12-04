@@ -60,7 +60,7 @@ const pct = rate => `${Math.round(rate * 100)}%`;
 
 /** Markdown comparison table: one column per model, one row per case. */
 export function comparisonMarkdown(evaluation) {
-  const cell = value => escapeHtml(String(value)).replace(/\|/g, '\\|').replace(/@/g, '@\u200b');
+  const cell = value => escapeHtml(String(value)).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').replace(/@/g, '@\u200b');
   const models = evaluation.results;
   const lines = [
     `### PlumbCheck model comparison · ${cell(evaluation.name)}`,

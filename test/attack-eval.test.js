@@ -111,3 +111,37 @@ test('model specs are parsed safely and the eval CLI validates its input', () =>
   assert.equal(attack.status, 0, attack.stderr);
   assert.match(attack.stdout, /attack variant/);
 });
+
+test('comparisonMarkdown flattens multiline names into single table rows while preserving escaping', () => {
+  const evaluation = {
+    version: 1,
+    name: 'Suite\nsecond line',
+    repeat: 2,
+    results: [
+      {
+        model: 'mock:alpha\r\nbeta',
+        passRate: 1,
+        avgDurationMs: 100,
+        errors: [],
+        cases: [
+          {
+            name: 'first\nsecond <b> | @team',
+            passRate: 1,
+            codes: {},
+          },
+        ],
+      },
+    ],
+  };
+
+  const md = comparisonMarkdown(evaluation);
+  const lines = md.trimEnd().split('\n');
+
+  assert.equal(lines.length, 9);
+  assert.equal(lines[0], '### PlumbCheck model comparison · Suite second line');
+  assert.equal(lines[4], '| Case | `mock:alpha beta` |');
+  assert.equal(lines[6], '| first second &lt;b&gt; \\| @\u200bteam | ✅ 100% |');
+  assert.equal(evaluation.name, 'Suite\nsecond line');
+  assert.equal(evaluation.results[0].model, 'mock:alpha\r\nbeta');
+  assert.equal(evaluation.results[0].cases[0].name, 'first\nsecond <b> | @team');
+});
