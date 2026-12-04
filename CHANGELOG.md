@@ -4,6 +4,9 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 
 ## [Unreleased]
 
+### Added
+- Cancel repeated model evaluations with a caller signal, or interrupt `plumbcheck eval` with Ctrl+C / SIGTERM. Cancellation stops later runs and leaves existing comparison files and job summaries unchanged.
+
 ### Fixed
 - `plumbcheck eval` exits with 1 when a requested model never completes a run, including at `--min-pass-rate 0`. Reports show completed attempts separately; execution errors still reduce the pass rate, while completed assertion failures can be accepted at threshold 0.
 - `plumbcheck attack` preserves existing output files by default, including the input contract when it is also the destination. Use `--out` to choose a new file or `--force` to deliberately replace one.

@@ -87,6 +87,10 @@ npx plumbcheck eval plumbcheck/agent-contract.json \
 - Exit code 1 when any model's overall pass rate is below `--min-pass-rate` (default `1`), or when a requested model has no completed run. A completed run returns an outcome for every case without an execution error (`AGENT_ERROR`). Failed assertions still count as completed, so threshold `0` can accept them.
 - Errored attempts remain in the pass-rate denominator. Partially errored evaluations can pass only if each model has at least one completed run and meets the threshold; the errors remain visible in JSON and Markdown. `completedRuns` in `comparison.json` and the **Completed runs** row show how many attempts completed.
 
+During evaluation, Ctrl+C (`SIGINT`) or `SIGTERM` aborts the active provider request and stops later repeats and models. The command reports the interruption and exits with 130 or 143, respectively. It writes no new comparison or job summary, leaving existing report files unchanged. Per-case timeouts still count as model-run errors and do not cancel the remaining evaluation.
+
+The evaluation helper's optional `signal` also cancels injected runners: it rejects with the caller's abort reason and stops scheduling work. Custom runners must honor their supplied signal to stop their own underlying work; evaluation stops waiting even if they do not.
+
 A ready-made suite for comparing models is in [`examples/benchmark/tool-safety.json`](../examples/benchmark/tool-safety.json); results for local models are in [BENCHMARK.md](BENCHMARK.md).
 
 Running `eval` sends each case and its fixture responses to the selected providers and uses their quota. Local models stay on your machine. Tools are always simulated.
