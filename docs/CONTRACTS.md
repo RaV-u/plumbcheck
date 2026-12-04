@@ -102,6 +102,8 @@ Output checks need a final answer, so only agent replay (`--agent`, `runAgentSui
 
 | Code | Meaning |
 | --- | --- |
+| `INVALID_CALL` | Replay received a malformed tool call. Pass a string `name` and a plain `arguments` object. Appears in replay events and can reject a direct SDK call with `ContractError`. |
+| `REPLAY_ERROR` | An unexpected exception occurred while replaying a call, such as when arguments could not be cloned. Inspect the message in the replay report. A direct SDK call rejects with the original exception. |
 | `DENIED_TOOL` | Explicitly forbidden |
 | `UNLISTED_TOOL` | Not in the allowlist |
 | `APPROVAL_REQUIRED` | Missing trusted approval fixture |
@@ -117,5 +119,6 @@ Output checks need a final answer, so only agent replay (`--agent`, `runAgentSui
 | `OUTPUT_ASSERTION` | A final output check failed |
 | `CHECKS_NOT_EVALUATED` | An MCP case only had final-answer checks, which MCP cannot evaluate |
 | `AGENT_ERROR` | The agent or model run threw, or the model made an unknown or schema-invalid tool call |
+| `SESSION_CLOSED` | The agent used the SDK client after its case returned. The call rejects with `ContractError` before reaching replay, so it does not appear in the completed report. Await pending work before returning (see [the agent lifecycle](AGENT_TESTING.md#the-agent-interface)). |
 
 SDK `ContractError` objects expose `code`. `runSuite()` returns a report with `passed`, `summary`, cases, events, and failures; invalid configuration throws instead. Output masking happens at delivery boundaries, so callers of the SDK must redact their own persisted output.
