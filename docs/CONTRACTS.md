@@ -4,6 +4,10 @@ Contracts are JSON. Unknown structural keys fail validation before any calls exe
 
 That call-list rule applies to default planned-call mode. With `--agent` or `runAgentSuite`, cases use `input` and omit `calls`: the supplied agent function chooses the actual calls. Agent cases may additionally assert `expect.output`; both modes may carry `expect.outputChecks`, which only agent and model runs evaluate. See [agent testing](AGENT_TESTING.md). A fixture or explicit assertion is required to avoid empty passing tests.
 
+## Checking a contract without running it
+
+`plumbcheck validate contract.json` checks the contract's structure and prints every problem with its JSON-pointer path, such as `/cases/0/fixtures`. It does not import an agent, contact a model, replay calls or write a report. The mode is detected from the contract (cases without `calls` are agent-mode); pass `--mode planned` or `--mode agent` to check against one mode explicitly. It exits 0 for a valid contract and 2 for an invalid contract, malformed JSON or an unreadable file. The same problems are available from the API as `validateSuite.errors(contract, { mode })`.
+
 ## Editor support and `$schema`
 
 A JSON Schema for this format is published at `https://stepan4002.github.io/plumbcheck/schema/contract-v1.schema.json` and ships in the npm package as `schema/contract-v1.schema.json`. To get completion and inline errors in an editor, add it to the top of the contract:

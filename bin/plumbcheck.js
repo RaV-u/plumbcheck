@@ -5,7 +5,7 @@ import { defaultWorkspaceDirectory, legacyWorkspaceDirectory } from '../src/path
 import { pathToFileURL } from 'node:url';
 import { runSuite } from '../src/runner.js';
 import { runAgentSuite } from '../src/agent-runner.js';
-import { validateSuite } from '../src/validation.js';
+import { validateSuite, contractMode } from '../src/validation.js';
 import { toHtml, toJUnit, toMarkdown } from '../src/report.js';
 import { redact } from '../src/redact.js';
 import { createDiffTools } from '../src/diff.js';
@@ -21,6 +21,8 @@ Usage:
   plumbcheck studio [--port 4173]        Open the local test workbench
   plumbcheck demo [--out reports/demo]   Run an intentionally failing demo
   plumbcheck run suite.json [options]    Run your tool-call contract
+  plumbcheck validate suite.json [--mode planned|agent]
+                                         Check a contract's structure without running it
   plumbcheck record --agent <module> --tools <module> [--input <file> | --input-json <json>] [--name <case>]
                   [--out <contract.json>] [--append] [--no-output]
                                          Run an agent once against REAL tools and save a contract
@@ -44,6 +46,7 @@ Options:
   --version          Print the package version
 
 Exit codes: 0 passed; 1 contract failure; 2 invalid input or runtime error.
+validate exits 0 for a valid contract and 2 for an invalid or unreadable one.
 Replay never connects to a live tool. Demo deliberately returns exit code 1.
 Agent modules execute trusted local JavaScript; they are NOT sandboxed.
 `;
@@ -55,7 +58,8 @@ async function main() {
   const command = args.shift();
   // The MCP Registry starts npm servers as `npx plumbcheck <args>`, so the control server is also a subcommand.
   if (command === 'control') { process.argv.splice(2, 1); return import('./plumbcheck-control.js'); }
-  if (!['run', 'demo', 'studio', 'init', 'record', 'attack', 'eval'].includes(command)) throw new Error(`Unknown command "${command}". Run with --help.`);
+  if (!['run', 'demo', 'studio', 'init', 'record', 'attack', 'eval', 'validate'].includes(command)) throw new Error(`Unknown command "${command}". Run with --help.`);
+  if (command === 'validate') return validate(args);
   if (command === 'record') return record(args);
   if (command === 'attack') return attack(args);
   if (command === 'eval') return evaluate(args);
@@ -170,6 +174,33 @@ async function record(args) {
   console.log(`Recorded ${recorded.fixtures.length} tool call(s) into "${recorded.name}" → ${opts.out}
 Replay it offline: npx plumbcheck run ${opts.out} --agent ${opts.agent}
 Review the fixtures for secrets or personal data before committing.`);
+}
+
+/** `plumbcheck validate`: checks a contract's structure only. Imports no agent, contacts no model, writes no report. */
+async function validate(args) {
+  let file, mode;
+  while (args.length) {
+    const arg = args.shift();
+    if (arg === '--mode') {
+      if (!args.length || args[0].startsWith('--')) throw new Error('--mode needs a value: planned or agent.');
+      mode = args.shift();
+      if (!['planned', 'agent'].includes(mode)) throw new Error(`--mode must be planned or agent, not "${mode}".`);
+    } else if (!arg.startsWith('-') && !file) file = arg;
+    else throw new Error(`Unexpected argument "${arg}". validate accepts a suite JSON file and --mode planned|agent.`);
+  }
+  if (!file) throw new Error('validate needs a suite JSON file.');
+  const text = (await readFile(resolve(file), 'utf8')).replace(/^\uFEFF/, '');
+  let suite;
+  try { suite = JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
+  mode ??= contractMode(suite);
+  const errors = validateSuite.errors(suite, { mode });
+  if (!errors.length) {
+    console.log(`PlumbCheck: ${file} is a valid ${mode}-mode contract (${suite.cases.length} case(s)). Nothing was run.`);
+    return;
+  }
+  console.error(`PlumbCheck: ${file} is not a valid ${mode}-mode contract. ${errors.length} problem(s):`);
+  for (const { path, message } of errors) console.error(`  ${path || '/'}  ${message}`);
+  process.exitCode = 2;
 }
 
 const readSuite = async path => JSON.parse((await readFile(resolve(path), 'utf8')).replace(/^﻿/, ''));

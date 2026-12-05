@@ -5,6 +5,7 @@ All notable changes to PlumbCheck are listed here. The project follows [Semantic
 ## [Unreleased]
 
 ### Added
+- `plumbcheck validate contract.json [--mode planned|agent]` checks a contract's structure without running it, listing every problem with its path. It exits 0 when valid and 2 for an invalid contract or malformed JSON, and imports no agent, contacts no model and writes no report.
 - Cancel repeated model evaluations with a caller signal, or interrupt `plumbcheck eval` with Ctrl+C / SIGTERM. Cancellation stops later runs and leaves existing comparison files and job summaries unchanged.
 
 ### Fixed
