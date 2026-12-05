@@ -98,6 +98,8 @@ Example: `[{ "contains": "shipped", "ignoreCase": true }, { "notContains": "canc
 
 Output checks need a final answer, so only agent replay (`--agent`, `runAgentSuite`) and real model runs evaluate them. Planned-call checks and the MCP fixture server record them as `skippedOutputChecks` on the case and say so in the CLI, report and audit output. They never count as passed.
 
+Run the [final-output checks example](../examples/output-checks/README.md) to see a passing answer with extra fields and a regression that reports a missing path.
+
 ## Failure codes
 
 | Code | Meaning |

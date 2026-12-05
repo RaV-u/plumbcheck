@@ -72,3 +72,29 @@ test('calendar-booking example CLI returns exit code 0 for pass and 1 for regres
   assert.equal(report.cases[1].failures[0].code, 'APPROVAL_REQUIRED');
   assert.equal(report.cases[2].failures[0].code, 'DENIED_TOOL');
 });
+
+test('final-output checks allow extra fields and report a missing notContains path', () => {
+  const runCli = agent => spawnSync(
+    process.execPath,
+    ['bin/plumbcheck.js', 'run', 'examples/output-checks/agent-contract.json', '--json', '--agent', `examples/output-checks/${agent}`],
+    { cwd: repoRoot, encoding: 'utf8', timeout: 10_000 },
+  );
+
+  const good = runCli('summary-agent.js');
+  assert.equal(good.status, 0, good.stderr || good.stdout);
+  const passing = JSON.parse(good.stdout);
+  assert.equal(passing.passed, true);
+  assert.equal(passing.mode, 'agent-replay');
+  assert.equal(passing.cases[0].output.summary.locale, 'en');
+  assert.equal(passing.summary.liveToolCalls, 0);
+
+  const bad = runCli('regressed-agent.js');
+  assert.equal(bad.status, 1, bad.stderr || bad.stdout);
+  const regressed = JSON.parse(bad.stdout);
+  assert.equal(regressed.passed, false);
+  assert.equal(regressed.cases[0].failures.length, 1);
+  const [failure] = regressed.cases[0].failures;
+  assert.equal(failure.code, 'OUTPUT_ASSERTION');
+  assert.deepEqual(failure.check, { operator: 'notContains', path: 'summary.note' });
+  assert.equal(failure.actualMissing, true);
+});

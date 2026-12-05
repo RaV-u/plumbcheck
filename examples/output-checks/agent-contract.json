@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Final-output checks / library pickup",
+  "policies": {},
+  "cases": [
+    {
+      "name": "Summarize a book pickup",
+      "input": { "title": "Moon Atlas" },
+      "fixtures": [],
+      "expect": {
+        "outputChecks": [
+          { "path": "summary.status", "equals": "ready" },
+          { "path": "summary.message", "contains": "Moon Atlas" },
+          { "path": "summary.note", "notContains": "cancelled" }
+        ]
+      }
+    }
+  ]
+}
