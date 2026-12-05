@@ -9,6 +9,8 @@ Local-first · no account · no telemetry · MIT.
 
 [![CI](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/stepan4002/plumbcheck/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/stepan4002/plumbcheck?label=release)](https://github.com/stepan4002/plumbcheck/releases/latest) [![npm](https://img.shields.io/npm/v/plumbcheck)](https://www.npmjs.com/package/plumbcheck) [![Open in GitHub Codespaces](https://img.shields.io/badge/Codespaces-open-24292e?logo=github)](https://codespaces.new/stepan4002/plumbcheck) [![stepan4002/plumbcheck MCP server](https://glama.ai/mcp/servers/stepan4002/plumbcheck/badges/score.svg)](https://glama.ai/mcp/servers/stepan4002/plumbcheck)
 
+<a href="https://www.producthunt.com/posts/plumbcheck?utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-plumbcheck"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1342416&theme=light" alt="PlumbCheck on Product Hunt" width="250" height="54"></a>
+
 **[▶ Try it in your browser](https://stepan4002.github.io/plumbcheck/playground/)** · [Quick start](#quick-start) · [How it works](#test-your-agent) · [GitHub Action](#github-action) · [Contracts](docs/CONTRACTS.md) · [Connect your agent](docs/CONNECT_YOUR_AGENT.md) · [Discussions](https://github.com/stepan4002/plumbcheck/discussions)
 
 ![A tool reply hides an instruction to delete the order; the agent calls orders.delete; PlumbCheck blocks it and the live probe reports 6/6 caught](docs/images/demo.gif)
