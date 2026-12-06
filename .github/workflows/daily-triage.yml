@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   triage:
-    if: github.repository == 'stepan4002/plumbcheck'
+    if: github.repository == 'plumbnote/plumbcheck'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

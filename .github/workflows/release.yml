@@ -194,7 +194,7 @@ jobs:
             [ "$SIGNED" = true ] && echo '- **Windows**: installer and app signed with a certificate by SignPath Foundation (free code signing provided by SignPath.io).' \
               || echo '- **Windows**: these binaries are **not signed**. Windows SmartScreen will warn; choose "More info" and "Run anyway" only if the SHA-256 matches `SHA256SUMS.txt`.'
             echo '- **Android (experimental)**: debug-signed APK. It cannot update the release-signed 0.2.0-preview.5 APK; uninstall that first (this removes its local data).'
-            echo '- Verify downloads against `SHA256SUMS.txt`. See [docs/STABILITY.md](https://github.com/stepan4002/plumbcheck/blob/main/docs/STABILITY.md) for what this version promises.'
+            echo '- Verify downloads against `SHA256SUMS.txt`. See [docs/STABILITY.md](https://github.com/plumbnote/plumbcheck/blob/main/docs/STABILITY.md) for what this version promises.'
           } >> notes.md
           cat notes.md
       - name: Draft the GitHub release
@@ -209,7 +209,7 @@ jobs:
             [ "$PRERELEASE" = true ] && flags+=(--prerelease)
             gh release create "v$VERSION" "${flags[@]}" release/*
           fi
-      - name: "Move the major tag (v1) used by stepan4002/plumbcheck@v1"
+      - name: "Move the major tag (v1) used by plumbnote/plumbcheck@v1"
         if: env.PRERELEASE == 'false' && github.event_name == 'push'
         run: |
           major="v${VERSION%%.*}"
