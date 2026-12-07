@@ -64,14 +64,26 @@ An agent case must contain a fixture or an explicit output, output-check, call-o
 
 ## Use from your own test runner
 
+Install PlumbCheck in your ESM project (Node.js 22 or later):
+
+```sh
+npm install --save-dev plumbcheck
+```
+
+Import the public package entry point. The agent path remains local to your project:
+
 ```js
 import assert from 'node:assert/strict';
-import { runAgentSuite } from './src/index.js';
+import { runAgentSuite } from 'plumbcheck';
 import myAgent from './my-agent.js';
+import contract from './agent-contract.json' with { type: 'json' };
 
 const report = await runAgentSuite(contract, myAgent);
 assert.equal(report.passed, true, JSON.stringify(report.cases));
 ```
+
+The relative `./src/index.js` import is only for development inside a PlumbCheck
+checkout; installed consumers should always import from `plumbcheck`.
 
 Use the same reporter helpers as planned-call mode. `runAgentSuite` validates the entire contract before invoking your callback. It returns a failed report for agent exceptions and tool/assertion failures. Invalid configuration throws. The CLI retains exit codes 0 for pass, 1 for failed checks, and 2 for invalid setup.
 
