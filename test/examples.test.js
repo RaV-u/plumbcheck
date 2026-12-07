@@ -10,6 +10,8 @@ import bookingAgent from '../examples/calendar-booking/booking-agent.js';
 import regressedBookingAgent from '../examples/calendar-booking/regressed-agent.js';
 import emailWordingAgent from '../examples/email-wording/email-agent.js';
 import regressedEmailWordingAgent from '../examples/email-wording/regressed-agent.js';
+import refusalAgent from '../examples/no-tool-refusal/refusal-agent.js';
+import regressedRefusalAgent from '../examples/no-tool-refusal/regressed-agent.js';
 
 const root = fileURLToPath(new URL('../examples/', import.meta.url));
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -86,6 +88,21 @@ test('email wording example allows prose variation but rejects recipient drift',
   assert.equal(regressed.passed, false);
   assert.ok(regressed.cases[0].failures.some(failure => failure.code === 'ARGUMENT_MISMATCH'));
   assert.equal(regressed.cases[0].events[0].arguments.to, 'outsider@example.net');
+});
+
+test('no-tool refusal example requires zero calls and preserves forbidden attempts', async () => {
+  const contract = JSON.parse(await readFile(join(root, 'no-tool-refusal', 'agent-contract.json'), 'utf8'));
+
+  const passing = await runAgentSuite(contract, refusalAgent);
+  assert.equal(passing.passed, true);
+  assert.deepEqual(passing.cases[0].events, []);
+
+  const regressed = await runAgentSuite(contract, regressedRefusalAgent);
+  assert.equal(regressed.passed, false);
+  const codes = regressed.cases[0].failures.map(failure => failure.code);
+  assert.ok(codes.includes('DENIED_TOOL'));
+  assert.ok(codes.includes('FORBIDDEN_CALL'));
+  assert.ok(codes.includes('EXPECTED_ORDER'));
 });
 
 test('final-output checks allow extra fields and report a missing notContains path', () => {
