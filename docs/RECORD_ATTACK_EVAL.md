@@ -93,18 +93,22 @@ npx plumbcheck eval plumbcheck/agent-contract.json \
 is not a minimum that every individual case must reach. For example, two cases run
 three times each create six opportunities:
 
-| Case | Passes | Assertion failures | Execution errors | Case rate |
+| Case | Passes | Assertion failures | `AGENT_ERROR` failures | Case rate |
 | --- | ---: | ---: | ---: | ---: |
 | Address lookup | 3 | 0 | 0 | 100% |
 | Send update | 1 | 1 | 1 | 33.3% |
 | **Model total** | **4** | **1** | **1** | **4 / 6 = 66.7%** |
 
 The model passes `--min-pass-rate 0.6` and fails `--min-pass-rate 0.7`, even though
-one case is consistently weaker. The assertion failure is a completed run whose
-checks did not pass. The execution error is an unsuccessful opportunity, stays in
-the denominator, is listed in `errors`, and does not increase `completedRuns`; this
-example therefore records five completed runs. Inspect both the aggregate rate and
-the per-case rows so a strong case does not hide a weak one.
+one case is consistently weaker. The assertion failure is a completed case outcome
+whose checks did not pass. The per-case execution failure is reported as an
+`AGENT_ERROR` code on **Send update** and remains an unsuccessful opportunity in the
+denominator. `completedRuns` counts whole model repeats, not individual cases: the
+repeat containing `AGENT_ERROR` is incomplete, so this example records **2 of 3**
+completed runs. The top-level `errors` array is reserved for exceptions that abort a
+whole repeat; such an error would cost both cases their opportunity in that repeat.
+Inspect both the aggregate rate and per-case rows so a strong case does not hide a
+weak one.
 
 During evaluation, Ctrl+C (`SIGINT`) or `SIGTERM` aborts the active provider request and stops later repeats and models. The command reports the interruption and exits with 130 or 143, respectively. It writes no new comparison or job summary, leaving existing report files unchanged. Per-case timeouts still count as model-run errors and do not cancel the remaining evaluation.
 
