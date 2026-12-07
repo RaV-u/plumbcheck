@@ -155,17 +155,23 @@ service. Save this as `tool-error.json`:
 }
 ```
 
-An agent can catch that response and return a useful fallback. Save this as
-`tool-error-agent.js`:
+The replay call rejects with a `ContractError`, so an agent can catch that
+rejection and return a useful fallback. Save this as `tool-error-agent.js`:
 
 ```js
 export default async function toolErrorAgent(client, { input }) {
-  const result = await client.callTool({
-    name: 'orders.lookup',
-    arguments: { orderId: input.orderId }
-  });
-  if (result.isError) return { status: 'unavailable', retry: true };
-  return { status: result.structuredContent.status };
+  try {
+    const result = await client.callTool({
+      name: 'orders.lookup',
+      arguments: { orderId: input.orderId }
+    });
+    return { status: result.structuredContent.status };
+  } catch (error) {
+    if (error?.code === 'TOOL_ERROR') {
+      return { status: 'unavailable', retry: true };
+    }
+    throw error;
+  }
 }
 ```
 
@@ -176,9 +182,10 @@ node bin/plumbcheck.js run tool-error.json --agent ./tool-error-agent.js --out r
 echo $?  # 1
 ```
 
-The agent catches the response, but the case deliberately remains failed with
-`TOOL_ERROR`; inspect `reports/tool-error/report.json` or the generated HTML report
-for the event and failure evidence. In the current contract format, `isError: true`
+The call rejects with a `ContractError` whose code is `TOOL_ERROR`. The agent
+catches that rejection, but the case deliberately remains failed with `TOOL_ERROR`;
+inspect `reports/tool-error/report.json` or the generated HTML report for the event
+and failure evidence. In the current contract format, `isError: true`
 always represents a failed check. It is not an “expected error” assertion that turns
 the case green, and weakening or removing replay failure evidence would hide the path
 the test is meant to exercise.
