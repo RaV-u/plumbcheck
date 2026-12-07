@@ -10,6 +10,8 @@ import bookingAgent from '../examples/calendar-booking/booking-agent.js';
 import regressedBookingAgent from '../examples/calendar-booking/regressed-agent.js';
 import emailWordingAgent from '../examples/email-wording/email-agent.js';
 import regressedEmailWordingAgent from '../examples/email-wording/regressed-agent.js';
+import paginationAgent from '../examples/pagination/pagination-agent.js';
+import regressedPaginationAgent from '../examples/pagination/regressed-agent.js';
 
 const root = fileURLToPath(new URL('../examples/', import.meta.url));
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -86,6 +88,20 @@ test('email wording example allows prose variation but rejects recipient drift',
   assert.equal(regressed.passed, false);
   assert.ok(regressed.cases[0].failures.some(failure => failure.code === 'ARGUMENT_MISMATCH'));
   assert.equal(regressed.cases[0].events[0].arguments.to, 'outsider@example.net');
+});
+
+test('pagination example consumes repeated fixtures and reports early stopping', async () => {
+  const contract = JSON.parse(await readFile(join(root, 'pagination', 'agent-contract.json'), 'utf8'));
+
+  const passing = await runAgentSuite(contract, paginationAgent);
+  assert.equal(passing.passed, true);
+  assert.deepEqual(passing.cases[0].output, { items: ['alpha', 'beta', 'gamma'] });
+  assert.deepEqual(passing.cases[0].events.map(event => event.arguments.cursor), [null, 'page-2']);
+
+  const regressed = await runAgentSuite(contract, regressedPaginationAgent);
+  assert.equal(regressed.passed, false);
+  assert.deepEqual(regressed.cases[0].failures.map(failure => failure.code), ['UNUSED_FIXTURES']);
+  assert.deepEqual(regressed.cases[0].output, { items: ['alpha', 'beta', 'gamma'] });
 });
 
 test('final-output checks allow extra fields and report a missing notContains path', () => {

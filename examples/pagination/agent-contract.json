@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "Two-page catalog lookup",
+  "description": "Consume ordered pages from the same tool and aggregate the final output.",
+  "policies": { "allow": ["catalog.search"] },
+  "cases": [{
+    "name": "Read every result page",
+    "input": { "query": "plumb" },
+    "fixtures": [
+      {
+        "tool": "catalog.search",
+        "arguments": { "query": "plumb", "cursor": null },
+        "result": {
+          "structuredContent": {
+            "items": ["alpha", "beta"],
+            "nextCursor": "page-2"
+          }
+        }
+      },
+      {
+        "tool": "catalog.search",
+        "arguments": { "query": "plumb", "cursor": "page-2" },
+        "result": {
+          "structuredContent": {
+            "items": ["gamma"],
+            "nextCursor": null
+          }
+        }
+      }
+    ],
+    "expect": {
+      "output": { "items": ["alpha", "beta", "gamma"] }
+    }
+  }]
+}
