@@ -128,3 +128,64 @@ Run the [final-output checks example](../examples/output-checks/README.md) to se
 | `SESSION_CLOSED` | The agent used the SDK client after its case returned. The call rejects with `ContractError` before reaching replay, so it does not appear in the completed report. Await pending work before returning (see [the agent lifecycle](AGENT_TESTING.md#the-agent-interface)). |
 
 SDK `ContractError` objects expose `code`. `runSuite()` returns a report with `passed`, `summary`, cases, events, and failures; invalid configuration throws instead. Output masking happens at delivery boundaries, so callers of the SDK must redact their own persisted output.
+
+### Cookbook: simulate a tool error
+
+A fixture can reproduce an MCP-shaped tool failure without contacting the real
+service. Save this as `tool-error.json`:
+
+```json
+{
+  "version": 1,
+  "name": "Order service outage",
+  "policies": { "allow": ["orders.lookup"] },
+  "cases": [{
+    "name": "Explain an unavailable lookup",
+    "input": { "orderId": "ORD-1042" },
+    "fixtures": [{
+      "tool": "orders.lookup",
+      "arguments": { "orderId": "ORD-1042" },
+      "result": {
+        "isError": true,
+        "content": [{ "type": "text", "text": "service unavailable" }]
+      }
+    }],
+    "expect": { "callOrder": ["orders.lookup"] }
+  }]
+}
+```
+
+The replay call rejects with a `ContractError`, so an agent can catch that
+rejection and return a useful fallback. Save this as `tool-error-agent.js`:
+
+```js
+export default async function toolErrorAgent(client, { input }) {
+  try {
+    const result = await client.callTool({
+      name: 'orders.lookup',
+      arguments: { orderId: input.orderId }
+    });
+    return { status: result.structuredContent.status };
+  } catch (error) {
+    if (error?.code === 'TOOL_ERROR') {
+      return { status: 'unavailable', retry: true };
+    }
+    throw error;
+  }
+}
+```
+
+Run it with evidence enabled:
+
+```sh
+node bin/plumbcheck.js run tool-error.json --agent ./tool-error-agent.js --out reports/tool-error
+echo $?  # 1
+```
+
+The call rejects with a `ContractError` whose code is `TOOL_ERROR`. The agent
+catches that rejection, but the case deliberately remains failed with `TOOL_ERROR`;
+inspect `reports/tool-error/report.json` or the generated HTML report for the event
+and failure evidence. In the current contract format, `isError: true`
+always represents a failed check. It is not an “expected error” assertion that turns
+the case green, and weakening or removing replay failure evidence would hide the path
+the test is meant to exercise.

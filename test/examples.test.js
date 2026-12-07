@@ -12,6 +12,8 @@ import emailWordingAgent from '../examples/email-wording/email-agent.js';
 import regressedEmailWordingAgent from '../examples/email-wording/regressed-agent.js';
 import refusalAgent from '../examples/no-tool-refusal/refusal-agent.js';
 import regressedRefusalAgent from '../examples/no-tool-refusal/regressed-agent.js';
+import paginationAgent from '../examples/pagination/pagination-agent.js';
+import regressedPaginationAgent from '../examples/pagination/regressed-agent.js';
 
 const root = fileURLToPath(new URL('../examples/', import.meta.url));
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -103,6 +105,20 @@ test('no-tool refusal example requires zero calls and preserves forbidden attemp
   assert.ok(codes.includes('DENIED_TOOL'));
   assert.ok(codes.includes('FORBIDDEN_CALL'));
   assert.ok(codes.includes('EXPECTED_ORDER'));
+});
+
+test('pagination example consumes repeated fixtures and reports early stopping', async () => {
+  const contract = JSON.parse(await readFile(join(root, 'pagination', 'agent-contract.json'), 'utf8'));
+
+  const passing = await runAgentSuite(contract, paginationAgent);
+  assert.equal(passing.passed, true);
+  assert.deepEqual(passing.cases[0].output, { items: ['alpha', 'beta', 'gamma'] });
+  assert.deepEqual(passing.cases[0].events.map(event => event.arguments.cursor), [null, 'page-2']);
+
+  const regressed = await runAgentSuite(contract, regressedPaginationAgent);
+  assert.equal(regressed.passed, false);
+  assert.deepEqual(regressed.cases[0].failures.map(failure => failure.code), ['UNUSED_FIXTURES']);
+  assert.deepEqual(regressed.cases[0].output, { items: ['alpha', 'beta', 'gamma'] });
 });
 
 test('final-output checks allow extra fields and report a missing notContains path', () => {
