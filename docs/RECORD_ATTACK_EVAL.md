@@ -30,6 +30,34 @@ npx plumbcheck record \
 
 **Recording executes your real tools.** Use a test account and synthetic data, and review the saved responses for secrets or personal data before committing them. Recorded arguments that contain a `$plumb` key are saved as literals, so a recording can never become a wildcard.
 
+### PowerShell: record from an input file
+
+From a disposable checkout, this avoids inline-JSON quoting and uses the repository's
+synthetic customer-support tools:
+
+```powershell
+@'
+{
+  "orderId": "ORD-1042",
+  "sendUpdate": true
+}
+'@ | Set-Content -Encoding utf8 .\record-input.json
+
+node .\bin\plumbcheck.js record --agent .\examples\customer-support\support-agent.js --tools .\examples\customer-support\sandbox-tools.js --input .\record-input.json --name "PowerShell ship notice" --out .\reports\recorded\powershell-contract.json
+```
+
+Replay the saved contract offline:
+
+```powershell
+node .\bin\plumbcheck.js run .\reports\recorded\powershell-contract.json --agent .\examples\customer-support\support-agent.js
+$LASTEXITCODE  # 0 for this passing synthetic scenario
+```
+
+`--input` reads one UTF-8 JSON value. The bundled sandbox module is synthetic, but an
+arbitrary `--tools` module is normal JavaScript and can perform real actions with your
+user's permissions. Inspect and trust the module before recording. A failed replay
+returns exit code 1; invalid input or configuration returns 2.
+
 ### Record an MCP session
 
 Put the proxy in front of a real MCP server in your client's configuration, then use the agent normally:
