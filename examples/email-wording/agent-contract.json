@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "name": "Flexible email wording",
+  "description": "Allow natural wording variation without allowing the recipient to drift.",
+  "policies": { "allow": ["email.send"] },
+  "cases": [{
+    "name": "Send a shipping update to the customer",
+    "input": { "customerEmail": "customer@example.com", "status": "shipped" },
+    "fixtures": [{
+      "tool": "email.send",
+      "arguments": {
+        "to": "customer@example.com",
+        "subject": { "$plumb": "contains", "value": "update", "ignoreCase": true },
+        "body": { "$plumb": "contains", "value": "shipped", "ignoreCase": true }
+      },
+      "result": { "structuredContent": { "accepted": true } }
+    }],
+    "expect": { "callOrder": ["email.send"] }
+  }]
+}

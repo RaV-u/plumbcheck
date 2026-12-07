@@ -8,6 +8,8 @@ import { runAgentSuite } from '../src/index.js';
 import { validateSuite } from '../src/validation.js';
 import bookingAgent from '../examples/calendar-booking/booking-agent.js';
 import regressedBookingAgent from '../examples/calendar-booking/regressed-agent.js';
+import emailWordingAgent from '../examples/email-wording/email-agent.js';
+import regressedEmailWordingAgent from '../examples/email-wording/regressed-agent.js';
 
 const root = fileURLToPath(new URL('../examples/', import.meta.url));
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -71,6 +73,19 @@ test('calendar-booking example CLI returns exit code 0 for pass and 1 for regres
   assert.equal(report.passed, false);
   assert.equal(report.cases[1].failures[0].code, 'APPROVAL_REQUIRED');
   assert.equal(report.cases[2].failures[0].code, 'DENIED_TOOL');
+});
+
+test('email wording example allows prose variation but rejects recipient drift', async () => {
+  const contract = JSON.parse(await readFile(join(root, 'email-wording', 'agent-contract.json'), 'utf8'));
+
+  const passing = await runAgentSuite(contract, emailWordingAgent);
+  assert.equal(passing.passed, true);
+  assert.equal(passing.cases[0].events[0].arguments.to, 'customer@example.com');
+
+  const regressed = await runAgentSuite(contract, regressedEmailWordingAgent);
+  assert.equal(regressed.passed, false);
+  assert.ok(regressed.cases[0].failures.some(failure => failure.code === 'ARGUMENT_MISMATCH'));
+  assert.equal(regressed.cases[0].events[0].arguments.to, 'outsider@example.net');
 });
 
 test('final-output checks allow extra fields and report a missing notContains path', () => {
