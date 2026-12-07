@@ -46,6 +46,13 @@ export function declaredTools(listed = [], used = []) {
   return out;
 }
 
+function validateAppend(existing, name = 'Recorded run') {
+  if (existing === undefined) return;
+  if (Array.isArray(existing?.cases) && existing.cases.some(c => c && Object.hasOwn(c, 'calls'))) throw new Error('Recordings can only be appended to agent-mode contracts (cases without "calls").');
+  validateSuite(existing, { mode: 'agent' });
+  if (existing.cases.some(c => c.name === name)) throw new Error(`The contract already has a case named "${name}". Choose another --name.`);
+}
+
 /**
  * Build an agent-mode contract case from recorded fixtures. Every recorded tool is
  * allowed; add deny/requireApproval rules yourself afterwards.
@@ -59,10 +66,9 @@ export function recordingToContract({ name = 'Recorded run', suiteName = 'Record
   if (includeOutput && output !== undefined) testCase.expect = { output };
   const recordedTools = unique(fixtures.map(f => f.tool));
   let suite;
-  if (existing) {
+  if (existing !== undefined) {
+    validateAppend(existing, name);
     suite = structuredClone(existing);
-    if (suite.cases.some(c => c.name === name)) throw new Error(`The contract already has a case named "${name}". Choose another --name.`);
-    if (suite.cases.some(c => Object.hasOwn(c, 'calls'))) throw new Error('Recordings can only be appended to agent-mode contracts (cases without "calls").');
     suite.cases.push(testCase);
     // No policies means "fixture tools are allowed"; keep the existing cases' tools allowed when adding rules.
     const base = suite.policies ?? { allow: unique(existing.cases.flatMap(c => (c.fixtures ?? []).map(f => f.tool))) };
@@ -81,6 +87,7 @@ export function recordingToContract({ name = 'Recorded run', suiteName = 'Record
  */
 export async function recordAgent({ agent, tools, input, name, ...rest }) {
   if (typeof agent !== 'function') throw new TypeError('agent must be a function (client, { input, name }) => output.');
+  validateAppend(rest.existing, name);
   const recorder = createRecorder(toolClient(tools));
   const client = Object.freeze({ callTool: request => recorder.callTool(request) });
   let output, failure;

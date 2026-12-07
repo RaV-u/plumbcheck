@@ -41,6 +41,45 @@ test('recordings append to an existing agent contract and reject duplicate case 
   assert.throws(() => recordingToContract({ fixtures: [], output: undefined }), /Nothing was recorded/);
 });
 
+test('append preflight rejects invalid destinations before real calls and preserves policies on success', async () => {
+  let calls = 0;
+  const counted = { 'orders.lookup': async args => { calls++; return tools['orders.lookup'](args); } };
+  const existing = await recordAgent({ agent, tools, input: { orderId: 'A-1' }, name: 'One' });
+  existing.policies = { allow: ['orders.lookup'], deny: ['other'], requireApproval: ['sensitive'] };
+  for (const [destination, name] of [[existing, 'One'], [{ ...existing, cases: 'invalid' }, 'Two'], [{ ...existing, cases: [{ name: 'planned', calls: [] }] }, 'Two']]) {
+    await assert.rejects(recordAgent({ agent, tools: counted, input: { orderId: 'A-2' }, name, existing: destination }));
+    assert.equal(calls, 0);
+  }
+  const result = await recordAgent({ agent, tools: counted, input: { orderId: 'A-2' }, name: 'Two', existing });
+  assert.equal(calls, 1);
+  assert.deepEqual(result.cases[0], existing.cases[0]);
+  assert.deepEqual(result.policies, existing.policies);
+});
+
+test('CLI append preflights destinations before invoking tools', async t => {
+  const dir = await temp(t);
+  const out = join(dir, 'contract.json');
+  const count = join(dir, 'calls');
+  const agentFile = join(dir, 'agent.mjs');
+  const toolsFile = join(dir, 'tools.mjs');
+  await writeFile(agentFile, `export default async client => client.callTool({ name: 'lookup', arguments: {} });`);
+  await writeFile(toolsFile, `import { appendFileSync } from 'node:fs'; export default { lookup: async () => { appendFileSync(${JSON.stringify(count)}, 'x'); return {}; } };`);
+  const run = name => spawnSync(process.execPath, [cli, 'record', '--agent', agentFile, '--tools', toolsFile, '--out', out, '--append', '--name', name], { cwd: root, encoding: 'utf8' });
+  assert.equal(run('One').status, 0);
+  const existing = JSON.parse(await readFile(out, 'utf8'));
+  for (const destination of [existing, { ...existing, cases: 'invalid' }, { ...existing, cases: [{ name: 'planned', calls: [] }] }]) {
+    await writeFile(out, JSON.stringify(destination));
+    assert.equal(run('One').status, 2);
+    assert.equal(await readFile(count, 'utf8'), 'x');
+  }
+  await writeFile(out, JSON.stringify(existing));
+  assert.equal(run('Two').status, 0);
+  assert.equal(await readFile(count, 'utf8'), 'xx');
+  const result = JSON.parse(await readFile(out, 'utf8'));
+  assert.deepEqual(result.cases.map(c => c.name), ['One', 'Two']);
+  assert.deepEqual(result.policies, existing.policies);
+});
+
 test('recorded $plumb-shaped data stays literal and an agent error is reported with what was captured', async () => {
   assert.deepEqual(escapeArguments({ q: { $plumb: 'any' } }), { q: { $plumb: 'literal', value: { $plumb: 'any' } } });
   await assert.rejects(recordAgent({ agent: async client => { await client.callTool({ name: 'orders.lookup', arguments: { orderId: 'X' } }); throw new Error('boom'); }, tools, name: 'x' }), error => /boom/.test(error.message) && error.fixtures.length === 1);
