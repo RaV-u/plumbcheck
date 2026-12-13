@@ -7,7 +7,7 @@ The goal is a useful agent testing tool that developers choose repeatedly. Popul
 What we are working on next. Items marked **help wanted** have a matching [good first issue](https://github.com/plumbnote/plumbcheck/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or are open for a pull request; ideas and votes go to [Discussions](https://github.com/plumbnote/plumbcheck/discussions).
 
 - [x] 1.3: one-click Claude Desktop extension, "Connect an AI assistant" screen, 23 assistant tools, shared workspace folder.
-- [x] Listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.stepan4002/plumbcheck` (release metadata from 1.3.1; also documented in the README).
+- [x] Listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.plumbnote/plumbcheck` (release metadata from 1.3.1; also documented in the README).
 - [ ] Signed Windows builds (SignPath Foundation application pending).
 - [x] Clearer drafts from `plumbcheck_draft_contract_from_description`: descriptive case names and documented deny/allow defaults ([#54](https://github.com/plumbnote/plumbcheck/issues/54), [#55](https://github.com/plumbnote/plumbcheck/issues/55)).
 - [x] Email-triage example contract and runnable agent ([#57](https://github.com/plumbnote/plumbcheck/issues/57), [`examples/email-triage`](examples/email-triage/README.md)).

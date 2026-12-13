@@ -1,7 +1,7 @@
 {
   "name": "plumbcheck",
   "version": "1.3.2",
-  "mcpName": "io.github.stepan4002/plumbcheck",
+  "mcpName": "io.github.plumbnote/plumbcheck",
   "description": "Test what your AI automation does before it does it. Local tool-call contracts, fixture replay, and CI reports.",
   "type": "module",
   "license": "MIT",
