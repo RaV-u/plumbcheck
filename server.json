@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.stepan4002/plumbcheck",
+  "name": "io.github.plumbnote/plumbcheck",
   "title": "PlumbCheck",
   "description": "Let your AI assistant write, run and explain tool-call tests for AI agents with PlumbCheck.",
   "repository": {

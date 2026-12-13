@@ -13,7 +13,7 @@ function external(url) {
     const parsed = new URL(url);
     return parsed.protocol === 'https:' && !parsed.username && !parsed.password &&
       ((parsed.hostname === 'plumbnote.com' && parsed.pathname === '/') ||
-       (parsed.hostname === 'github.com' && ['/plumbnote/plumbcheck', '/stepan4002/plumbcheck'].some(base => parsed.pathname === base || parsed.pathname.startsWith(base + '/'))));
+       (parsed.hostname === 'github.com' && ['/plumbnote/plumbcheck'].some(base => parsed.pathname === base || parsed.pathname.startsWith(base + '/'))));
   } catch { return false; }
 }
 

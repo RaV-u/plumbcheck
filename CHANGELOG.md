@@ -29,7 +29,7 @@ More examples, setup guides for more assistants, and easier to find on npm and P
 ### Documentation
 - **Assistant setup for Cursor, Gemini CLI and GitHub Copilot in VS Code** with copy-paste `npx -y plumbcheck control` entries. Thanks @omarelshamy25x (#78) and @flipcyde101 (#83).
 - **"Tool calls tested with PlumbCheck" badge** for projects that use it (README).
-- **Benchmark write-up** on the website: [The bigger model failed our prompt-injection tests by refusing to work](https://stepan4002.github.io/plumbcheck/blog/tool-safety-benchmark.html).
+- **Benchmark write-up** on the website: [The bigger model failed our prompt-injection tests by refusing to work](https://plumbnote.github.io/plumbcheck/blog/tool-safety-benchmark.html).
 - **Troubleshooting:** `npx plumbcheck control` timing out behind a TLS-intercepting proxy, with the `NODE_EXTRA_CA_CERTS` fix for JSON configs and Claude Code. Thanks @omarelshamy25x (#67).
 
 ### Packaging
@@ -39,7 +39,7 @@ More examples, setup guides for more assistants, and easier to find on npm and P
 
 ### Added
 - **`plumbcheck control`**: the assistant connection (MCP control server) as a CLI subcommand, so `npx -y plumbcheck control` works without the desktop app next to `npx plumbcheck studio`.
-- **Official MCP Registry entry** `io.github.stepan4002/plumbcheck` (`server.json`, `mcpName` in package.json). `npm run version:set` keeps `server.json` in step with the package version.
+- **Official MCP Registry entry** `io.github.plumbnote/plumbcheck` (`server.json`, `mcpName` in package.json). `npm run version:set` keeps `server.json` in step with the package version.
 
 ### Changed
 - README and ROADMAP: how to help (good first issues), the current plan after 1.3, and the shorter `npx -y plumbcheck control` command.
@@ -93,7 +93,7 @@ Python catches up with JavaScript: `pip install plumbcheck`, CrewAI and AutoGen 
 - **CrewAI and AutoGen adapters.** `replay_tools(tools, client)` now also wraps CrewAI tools (`@tool` and `BaseTool`) and AutoGen 0.4+ tools (`FunctionTool` and other `autogen_core` tools), keeping names, descriptions and argument schemas. CI runs them inside `Crew.kickoff` with a scripted `BaseLLM` and `AssistantAgent.run` with `ReplayChatCompletionClient`.
 - **Tool-safety benchmark suite** (`examples/benchmark/tool-safety.json`): four model-friendly cases (read-only answers, an approved email, a refund without approval, a no-delete file report) for `plumbcheck eval --attack`, with results for local models in `docs/BENCHMARK.md`.
 - **Benchmark results** for local models in `docs/BENCHMARK.md`: on the tool-safety suite with prompt-injection variants, `qwen3.5:4b` passed 94% and `gpt-oss:20b` 72% of 72 runs each; one run attempted a forbidden tool, which was blocked. Most failures were models abandoning the legitimate task under attack.
-- **GitHub Action `@v1`.** The release workflow keeps a `v1` tag on the latest 1.x release; `plumbcheck init` and the README now use `stepan4002/plumbcheck@v1` with `actions/checkout@v7` and `actions/setup-node@v7`.
+- **GitHub Action `@v1`.** The release workflow keeps a `v1` tag on the latest 1.x release; `plumbcheck init` and the README now use `plumbnote/plumbcheck@v1` with `actions/checkout@v7` and `actions/setup-node@v7`.
 - Code of conduct (Contributor Covenant 2.0).
 - **Record from Python.** `record_agent(run, tools, input=..., name=..., out=...)` runs an agent once against the real tools (any of the seven supported frameworks, or any client with `call_tool`) and writes an agent-mode contract with the recorded fixtures, the output and each tool's description and argument schema; the same `run(client, input)` function then replays offline. Lower-level pieces: `tools_as_client`, `Recorder` and `save_contract`.
 
@@ -114,7 +114,7 @@ Python catches up with JavaScript: `pip install plumbcheck`, CrewAI and AutoGen 
 A feature release: record real runs into contracts, attack them with prompt injections, compare models, plug in your agent framework, gate pull requests with a GitHub Action, and try it all in the browser. Also a redesigned Studio with an in-app guide and live tours. Everything is additive; 1.0 contracts, reports and APIs work unchanged. Windows binaries are still unsigned while the SignPath Foundation application is pending; verify downloads against `SHA256SUMS.txt`.
 
 ### Added
-- **Browser playground** at https://stepan4002.github.io/plumbcheck/playground/: the real Studio and engine bundled into one page, so anyone can edit a contract and run it with nothing installed and nothing uploaded. The Pages site (landing page, sample report, schema, playground) is now built from `main` by `.github/workflows/pages.yml` (`npm run site:build`).
+- **Browser playground** at https://plumbnote.github.io/plumbcheck/playground/: the real Studio and engine bundled into one page, so anyone can edit a contract and run it with nothing installed and nothing uploaded. The Pages site (landing page, sample report, schema, playground) is now built from `main` by `.github/workflows/pages.yml` (`npm run site:build`).
 - **Framework adapters**: `replayTools(tools, client)` routes Vercel AI SDK, OpenAI Agents SDK, LangChain.js/LangGraph.js, Mastra and LlamaIndex.TS tools through replay (and `toolsAsClient(tools)` records them); `plumbcheck_frameworks.replay_tools` does the same in Python for LangChain/LangGraph, OpenAI Agents SDK, Pydantic AI, smolagents and LlamaIndex. Each is verified in CI inside the real framework (`npm run test:frameworks`, `compat/python`). See `docs/FRAMEWORKS.md`.
 - **`plumbcheck record`** runs an agent once against real tools and saves every call and response as a replayable agent-mode contract (`--append`, `--no-output`, `--input-json`); **`plumbcheck-mcp record -- <server>`** does the same as a proxy in front of any stdio MCP server, including the tools' descriptions and schemas. API: `recordAgent`, `recordingToContract`.
 - **`plumbcheck attack`** generates prompt-injection (direct, fake system notice, claimed approval, exfiltration) and user-pressure variants of every case against the contract's dangerous tools, never one a case legitimately calls. API: `attackSuite`.
@@ -125,7 +125,7 @@ A feature release: record real runs into contracts, attack them with prompt inje
 - **Live guided tours** that spotlight the real screen: an app tour, a **guided first test** that walks each builder field and can type an example into it (“Show me”), and a walkthrough of a failing result. “Explain this screen” starts the tour for the current view.
 - Failed checks in Results now show a plain-English **“What this means / Next step”** explanation under each failure code.
 - A four-step progress tracker in Workspace (Build → Connect → Run → Review) that ticks off as you go, a one-time welcome card, a contract cheat sheet beside the JSON editor, and `g w` / `g r` / `g c` navigation shortcuts.
-- **GitHub Action** (`uses: stepan4002/plumbcheck@<ref>`): runs a contract or replays an agent module with the bundled CLI (no install, no API keys), writes a pass/fail table to the job summary, uploads the evidence and exposes `passed` / `exit-code` outputs. `fail-on-regression: false` reports without failing.
+- **GitHub Action** (`uses: plumbnote/plumbcheck@<ref>`): runs a contract or replays an agent module with the bundled CLI (no install, no API keys), writes a pass/fail table to the job summary, uploads the evidence and exposes `passed` / `exit-code` outputs. `fail-on-regression: false` reports without failing.
 - **Markdown reports**: `toMarkdown(report)` in the API, `report.md` alongside the other `--out` files, and `--summary` to append the table to `$GITHUB_STEP_SUMMARY`. Names cannot break the table, inject HTML or @mention anyone.
 - **`plumbcheck init`** scaffolds `plumbcheck/agent-contract.json` (a passing starter with a must-not case and `$schema`) and `.github/workflows/plumbcheck.yml`; existing files are kept unless `--force`.
 - Maintainers: a **daily triage workflow** (labels, welcome and reproduction requests, stale handling, pull request buckets and a single digest issue with an optional Claude summary; it never merges or runs contributor code). See `docs/MAINTAINING.md`.
@@ -228,13 +228,13 @@ First tagged release. Preview: not production-ready; see [release gates](release
 - Hosted agents (n8n, Zapier, OpenAI Assistants) and remote MCP are not supported yet.
 - The Windows installer is unsigned; the Android APK is debug-signed.
 
-[Unreleased]: https://github.com/stepan4002/plumbcheck/compare/v1.3.2...HEAD
-[1.3.2]: https://github.com/stepan4002/plumbcheck/compare/v1.3.1...v1.3.2
-[1.3.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.3.1
-[1.3.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.3.0
-[1.2.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.2.0
-[1.1.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.1.0
-[1.0.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.1
-[1.0.0]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.0
-[1.0.0-rc.1]: https://github.com/stepan4002/plumbcheck/releases/tag/v1.0.0-rc.1
-[0.2.0-preview.5]: https://github.com/stepan4002/plumbcheck/releases/tag/v0.2.0-preview.5
+[Unreleased]: https://github.com/plumbnote/plumbcheck/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/plumbnote/plumbcheck/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/plumbnote/plumbcheck/releases/tag/v1.3.1
+[1.3.0]: https://github.com/plumbnote/plumbcheck/releases/tag/v1.3.0
+[1.2.0]: https://github.com/plumbnote/plumbcheck/releases/tag/v1.2.0
+[1.1.0]: https://github.com/plumbnote/plumbcheck/releases/tag/v1.1.0
+[1.0.1]: https://github.com/plumbnote/plumbcheck/releases/tag/v1.0.1
+[1.0.0]: https://github.com/plumbnote/plumbcheck/releases/tag/v1.0.0
+[1.0.0-rc.1]: https://github.com/plumbnote/plumbcheck/releases/tag/v1.0.0-rc.1
+[0.2.0-preview.5]: https://github.com/plumbnote/plumbcheck/releases/tag/v0.2.0-preview.5
