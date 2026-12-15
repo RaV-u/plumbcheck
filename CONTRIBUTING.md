@@ -16,6 +16,13 @@ New integrations must state their supported protocol/framework versions and limi
 
 Run `npm run mobile:build` and `npm run plugin:build` when changing those surfaces. Android native builds use the checked-in Gradle wrapper. `npm run test:local-model` is opt-in, requires a running loopback model server, and must not be added to ordinary account-free CI. Actual host/device/provider support needs its own evidence. `npm run release:check` must remain nonzero until every required gate (scope `1.0`, or no scope) has been verified with recorded evidence. Experimental and post-1.0 gates are reported but do not block. Do not change a gate's status or scope simply to obtain a green release command; a scope change needs a dated reason in CHANGELOG.md.
 
+Run actionlint 1.7.12 with ShellCheck on the repository workflows and the generated starter from the repository root. CI also parses the workflows and `action.yml` with PyYAML. For local actions referenced by a workflow, actionlint checks metadata and input wiring. It does not check the steps, expressions or scripts inside the composite action.
+
+```sh
+actionlint
+node --input-type=module -e "import { starterWorkflow } from './src/init.js'; process.stdout.write(starterWorkflow());" | actionlint -
+```
+
 New here? Start with an issue labelled [good first issue](https://github.com/plumbnote/plumbcheck/labels/good%20first%20issue). Good initial contributions include clearer diagnostics, integration examples, TypeScript declarations, accessibility improvements, and documented real-world test scenarios. Check ROADMAP.md and discuss a large change before committing to it.
 
 Contributions are made under the repository's MIT license. Please interact respectfully and give useful, specific feedback. Contact hello@plumbnote.com if a conversation needs maintainer attention.
