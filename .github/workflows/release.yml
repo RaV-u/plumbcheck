@@ -100,7 +100,7 @@ jobs:
           npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
           npm --prefix desktop run stage
           cd desktop && npx electron-builder --config electron-builder.json --prepackaged ../signed/win-unpacked --win nsis --x64 --publish never
-          mkdir -p ../signed/installer && cp ../dist/windows/PlumbCheck-$VERSION-Windows-x64-Setup.exe ../signed/installer/
+          mkdir -p ../signed/installer && cp "../dist/windows/PlumbCheck-$VERSION-Windows-x64-Setup.exe" ../signed/installer/
       - id: upload-installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -191,10 +191,13 @@ jobs:
           {
             echo
             echo '---'
-            [ "$SIGNED" = true ] && echo '- **Windows**: installer and app signed with a certificate by SignPath Foundation (free code signing provided by SignPath.io).' \
-              || echo '- **Windows**: these binaries are **not signed**. Windows SmartScreen will warn; choose "More info" and "Run anyway" only if the SHA-256 matches `SHA256SUMS.txt`.'
+            if [ "$SIGNED" = true ]; then
+              echo '- **Windows**: installer and app signed with a certificate by SignPath Foundation (free code signing provided by SignPath.io).'
+            else
+              echo "- **Windows**: these binaries are **not signed**. Windows SmartScreen will warn; choose \"More info\" and \"Run anyway\" only if the SHA-256 matches \`SHA256SUMS.txt\`."
+            fi
             echo '- **Android (experimental)**: debug-signed APK. It cannot update the release-signed 0.2.0-preview.5 APK; uninstall that first (this removes its local data).'
-            echo '- Verify downloads against `SHA256SUMS.txt`. See [docs/STABILITY.md](https://github.com/plumbnote/plumbcheck/blob/main/docs/STABILITY.md) for what this version promises.'
+            echo "- Verify downloads against \`SHA256SUMS.txt\`. See [docs/STABILITY.md](https://github.com/plumbnote/plumbcheck/blob/main/docs/STABILITY.md) for what this version promises."
           } >> notes.md
           cat notes.md
       - name: Draft the GitHub release
@@ -229,7 +232,7 @@ jobs:
             command="gh api -X PATCH repos/$GITHUB_REPOSITORY/git/refs/tags/$major -f sha=$GITHUB_SHA -F force=true"
             [ -n "$current" ] || command="gh api -X POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/$major -f sha=$GITHUB_SHA"
             echo "::warning::The tag ruleset blocked moving $major. As a repository admin, run: $command"
-            printf '### Move %s by hand\n\nThe tag ruleset only lets admins move `%s`. Run:\n\n```\n%s\n```\n' "$major" "$major" "$command" >> "$GITHUB_STEP_SUMMARY"
+            printf "### Move %s by hand\n\nThe tag ruleset only lets admins move \`%s\`. Run:\n\n\`\`\`\n%s\n\`\`\`\n" "$major" "$major" "$command" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           exit 1

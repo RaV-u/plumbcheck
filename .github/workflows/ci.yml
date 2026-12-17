@@ -133,3 +133,16 @@ jobs:
         run: |
           python3 -m pip install --quiet pyyaml==6.0.4
           python3 -c "import sys, yaml; [yaml.safe_load(open(f, encoding='utf-8')) or sys.exit(f + ' is empty') for f in sys.argv[1:]]; print(len(sys.argv) - 1, 'files parse')" .github/workflows/*.yml action.yml
+      - name: Workflow Actions semantics lint
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          bin_dir="$RUNNER_TEMP/actionlint-$ACTIONLINT_VERSION"
+          curl -fsSL -o "$archive" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum -c -
+          mkdir -p "$bin_dir"
+          tar -xzf "$archive" -C "$bin_dir" actionlint
+          "$bin_dir/actionlint"
+          node --input-type=module -e "import { starterWorkflow } from './src/init.js'; process.stdout.write(starterWorkflow());" | "$bin_dir/actionlint" -
