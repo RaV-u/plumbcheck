@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +58,38 @@ test('the GitHub Action definition runs the bundled CLI and exposes outputs', as
   const scripts = [...action.replace(/\r/g, '').matchAll(/run: \|\n((?: {8}.*\n?)+)|run: (.+)/g)].map(m => m[1] ?? m[2]);
   assert.ok(scripts.length >= 4);
   for (const script of scripts) assert.doesNotMatch(script, /\$\{\{\s*inputs\./);
+});
+
+test('the GitHub Action fails for infrastructure exits and publishes only completed reports', {
+  skip: process.platform === 'win32' && 'Exercises the Bash steps of the Ubuntu action self-test.',
+}, async t => {
+  const action = await readFile(join(root, 'action.yml'), 'utf8');
+  const script = name => {
+    const step = action.split(`    - name: ${name}\n`)[1]?.split('\n    - name: ')[0];
+    const run = step?.split('      run: |\n')[1];
+    assert.ok(run, name);
+    return run.replace(/^        /gm, '');
+  };
+  const directory = await mkdtemp(join(tmpdir(), 'plumbcheck-action-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await mkdir(join(directory, 'bin'));
+  await writeFile(join(directory, 'bin', 'plumbcheck.js'), 'process.exit(Number(process.env.TEST_EXIT_CODE));');
+  for (const code of [0, 1, 2, 137]) {
+    const stepOutput = join(directory, `output-${code}`);
+    const env = { ...process.env, GITHUB_ACTION_PATH: directory, GITHUB_OUTPUT: stepOutput, TEST_EXIT_CODE: String(code) };
+    const run = spawnSync('bash', ['-e', '-c', script('Run PlumbCheck')], { env, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    const outputs = await readFile(stepOutput, 'utf8');
+    assert.match(outputs, new RegExp(`^exit-code=${code}$`, 'm'));
+    assert.match(outputs, new RegExp(`^reportable=${code <= 1}$`, 'm'));
+    for (const fail of ['true', 'false']) {
+      const result = spawnSync('bash', ['-e', '-c', script('Apply runner exit status')], {
+        env: { ...env, PC_EXIT_CODE: String(code), PC_FAIL_ON_REGRESSION: fail }, encoding: 'utf8',
+      });
+      assert.equal(result.status, code === 1 && fail === 'false' ? 0 : code, result.stderr);
+    }
+  }
+  assert.equal([...action.matchAll(/^      if: .*steps\.run\.outputs\.reportable == 'true'/gm)].length, 2);
 });
 
 test('the Action comment script creates one comment, then updates it in place', async () => {
