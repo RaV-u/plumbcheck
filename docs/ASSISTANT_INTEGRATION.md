@@ -115,6 +115,47 @@ Open **Settings → AI → MCP Servers**, click **Add Server**, and add a local 
 
 See Zed's [Model Context Protocol documentation](https://zed.dev/docs/ai/mcp#as-custom-servers) for the current settings UI and server status indicator.
 
+### Claude Code
+
+To make PlumbCheck available in all your projects, run:
+
+```sh
+claude mcp add plumbcheck --scope user -- npx -y plumbcheck control
+```
+
+For one shared project, add this to `.mcp.json` at the project root:
+
+```json
+{
+  "mcpServers": {
+    "plumbcheck": {
+      "command": "npx",
+      "args": ["-y", "plumbcheck", "control"]
+    }
+  }
+}
+```
+
+See the [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp) for scopes (`local`, `user`, `project`) and `claude mcp list`.
+
+### Codex CLI
+
+Run:
+
+```sh
+codex mcp add plumbcheck -- npx -y plumbcheck control
+```
+
+Or add this block to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.plumbcheck]
+command = "npx"
+args = ["-y", "plumbcheck", "control"]
+```
+
+See the [Codex MCP documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) for configuration options and `codex mcp list`.
+
 Other clients take the same `command` and `args`; check each client's current MCP documentation for its file location and format. Contributions for more clients are welcome in [#72](https://github.com/plumbnote/plumbcheck/issues/72).
 
 ## Workspace and connection file
