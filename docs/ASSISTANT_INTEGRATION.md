@@ -156,6 +156,30 @@ args = ["-y", "plumbcheck", "control"]
 
 See the [Codex MCP documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) for configuration options and `codex mcp list`.
 
+### Devin CLI and Devin Local
+
+From your project directory, register the local stdio server:
+
+```sh
+devin mcp add plumbcheck -- npx -y plumbcheck control
+devin mcp list
+```
+
+The CLI defaults to a project-local override, `.devin/mcp_config.local.json`. To configure it for your user instead, pass `-s user` to `devin mcp add`. On current versions you can also merge this entry into the dedicated MCP configuration file:
+
+```json
+{
+  "mcpServers": {
+    "plumbcheck": {
+      "command": "npx",
+      "args": ["-y", "plumbcheck", "control"]
+    }
+  }
+}
+```
+
+The dedicated user file is `~/.config/devin/mcp_config.json` (on Windows, `%APPDATA%\\devin\\mcp_config.json`); older versions stored servers in the main configuration. Devin Local uses the same configuration format. Keep Studio running and review tool approval prompts. See the [Devin MCP configuration guide](https://docs.devin.ai/cli/extensibility/mcp/configuration) for version and scope details.
+
 Other clients take the same `command` and `args`; check each client's current MCP documentation for its file location and format. Contributions for more clients are welcome in [#72](https://github.com/plumbnote/plumbcheck/issues/72).
 
 ## Workspace and connection file
